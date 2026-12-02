@@ -42,10 +42,12 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+
 import javax.crypto.EncryptedPrivateKeyInfo;
 import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
+
 import org.eclipse.kura.configuration.Password;
 import org.eclipse.kura.nm.NetworkProperties;
 import org.eclipse.kura.nm.SemanticVersion;
@@ -58,8 +60,7 @@ import org.mockito.Mockito;
 
 public class NMSettingsConverterTest {
 
-    private static final String PEM_PRIVATE_KEY =
-            "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDFWXYxR1zfnzpeO1771SosgCRhzyANqqxH600iLajJww+o1QeKR5n08INKBBNRRW6bCJpPNA5XNLl9ucnu/Bl2CIZ/NeAyFHtau+8kYrkT5wp/g2FCKIPqNAOUik2N7rEPB6FPm0FTWjlBUz2qRIQ7Szdqbw6ZXgK2Zn15MPb+CLjum2biqv1YPxaFnrPhHO2APVSu+xYEB90byFgGWEfL8qY+BAycVmNxPzq4C3LRdJwvCUvsMhcnNhpN0ZHg0ujAFEeQLZXm3SXZGvAQat5IAZLHxIQbUSeJjt1H2yWwkxrNoSMpwOGyAiUTiPAKwpfT2ab1cJZXILWF1+QmNC3tAgMBAAECggEABCT7CHMqDiU9y9KANl1HIfwc1PWk6OSQykndKtLmOvdUx+kcVTdoJoLpfT6l7dawLl/Xj3ILePLXP3ST6jjRVYpl+l9opPjO09kV5feCQ7kNP+ovknzYzkC/EhSsoEbAWqGbjET2Gll+MAIsdhbVAi5mhA3Nb4caNgHIyxsTMXHidl/BwaxkLyv4RWOiPxQPA1XFCTGX9b3KcIDte8hRvEuK7mD6V6VKMm0ArxJgJXtOQ/dhH4Jhra/RH3Y3NjszgP2OW18z71/Yeud18ykNNgzrX2EkXAYXulfa9O4Yfi/k3TttP3QxItbRD+VetZCvQj3jHaG1Ly3dJRGhC2xaOQKBgQD+R7g8FHxjihpJt3bSZNClftRl3bY/4jRV7MBXNC7XA9zj3zNp5R6JCV9PAI5CyY1lhOq+pHfDggufcQZlSC6h4n6b0rj+b2vxbNBy8efQUDtgQw7QfunPGYs+OHPpNK7JGYUezbIw0PV7ahxiD6ncG6DibnNInEeyBC5AJ803LwKBgQDGryr1wOE15Q/lH+XPPf+cclDC/vKpp3Fm4btzSWrOyQWh+yxKGd5dmeRk0h2cDp92jOAHNjLVA0ejvcQUIwew+DYRnXJe/YDvOijFWW+LDRdm/oPcqtjzrfFd1ROQRSeEB0R/BF4m1EDcLligs3N3pWiBEWs/HYdJuIRhK2PlowKBgDh4AOgGvKD2WGQqhA6xKMy3379Hf2OsfmbejtBO3GAPkYxhUu+fXCqelDXdL7qRO/9hhygTKi2WwbIEzaDMaN62h9te7opCgDw7KAd+xTYzuxvjiHSw2oeNaqjErKkLdA1gx3lRwNKqdPmVVPxJ8jTZRd9DHALyAdH8r7C7pg0tAoGBAJIc1/cK9ZRw9BOINbUG3yfqWcJNQ5/IZ/lFIFlUMJwJ8X6B/Lwx8fnb5r7OVsAhcNv6Ffa3wQIt+01LjRtR96IJp5mktCtvOpazqrAXaZRU+FTh748khZAO52YeANkkQj8yKQlP6P2dMmW6H6tuzQe8OPJSIRC1YnywmYnsIvcJAoGAHLoik8+9ej4zcFnO2xTve6cvEym/sISnlE5GLC2sYomG6cxDnMq4DWL3tVBbBnOCkany+p0oWuhSGsbnEWVDHvA3Wo3uuY7NdL3iTPhIHbZ+0AkgjHT99LYZHr4lhTJP8XU6UKT15aDJyljvRFuWrcHKrQ18VSiIwOQoQzbAVAc=";
+    private static final String PEM_PRIVATE_KEY = "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDFWXYxR1zfnzpeO1771SosgCRhzyANqqxH600iLajJww+o1QeKR5n08INKBBNRRW6bCJpPNA5XNLl9ucnu/Bl2CIZ/NeAyFHtau+8kYrkT5wp/g2FCKIPqNAOUik2N7rEPB6FPm0FTWjlBUz2qRIQ7Szdqbw6ZXgK2Zn15MPb+CLjum2biqv1YPxaFnrPhHO2APVSu+xYEB90byFgGWEfL8qY+BAycVmNxPzq4C3LRdJwvCUvsMhcnNhpN0ZHg0ujAFEeQLZXm3SXZGvAQat5IAZLHxIQbUSeJjt1H2yWwkxrNoSMpwOGyAiUTiPAKwpfT2ab1cJZXILWF1+QmNC3tAgMBAAECggEABCT7CHMqDiU9y9KANl1HIfwc1PWk6OSQykndKtLmOvdUx+kcVTdoJoLpfT6l7dawLl/Xj3ILePLXP3ST6jjRVYpl+l9opPjO09kV5feCQ7kNP+ovknzYzkC/EhSsoEbAWqGbjET2Gll+MAIsdhbVAi5mhA3Nb4caNgHIyxsTMXHidl/BwaxkLyv4RWOiPxQPA1XFCTGX9b3KcIDte8hRvEuK7mD6V6VKMm0ArxJgJXtOQ/dhH4Jhra/RH3Y3NjszgP2OW18z71/Yeud18ykNNgzrX2EkXAYXulfa9O4Yfi/k3TttP3QxItbRD+VetZCvQj3jHaG1Ly3dJRGhC2xaOQKBgQD+R7g8FHxjihpJt3bSZNClftRl3bY/4jRV7MBXNC7XA9zj3zNp5R6JCV9PAI5CyY1lhOq+pHfDggufcQZlSC6h4n6b0rj+b2vxbNBy8efQUDtgQw7QfunPGYs+OHPpNK7JGYUezbIw0PV7ahxiD6ncG6DibnNInEeyBC5AJ803LwKBgQDGryr1wOE15Q/lH+XPPf+cclDC/vKpp3Fm4btzSWrOyQWh+yxKGd5dmeRk0h2cDp92jOAHNjLVA0ejvcQUIwew+DYRnXJe/YDvOijFWW+LDRdm/oPcqtjzrfFd1ROQRSeEB0R/BF4m1EDcLligs3N3pWiBEWs/HYdJuIRhK2PlowKBgDh4AOgGvKD2WGQqhA6xKMy3379Hf2OsfmbejtBO3GAPkYxhUu+fXCqelDXdL7qRO/9hhygTKi2WwbIEzaDMaN62h9te7opCgDw7KAd+xTYzuxvjiHSw2oeNaqjErKkLdA1gx3lRwNKqdPmVVPxJ8jTZRd9DHALyAdH8r7C7pg0tAoGBAJIc1/cK9ZRw9BOINbUG3yfqWcJNQ5/IZ/lFIFlUMJwJ8X6B/Lwx8fnb5r7OVsAhcNv6Ffa3wQIt+01LjRtR96IJp5mktCtvOpazqrAXaZRU+FTh748khZAO52YeANkkQj8yKQlP6P2dMmW6H6tuzQe8OPJSIRC1YnywmYnsIvcJAoGAHLoik8+9ej4zcFnO2xTve6cvEym/sISnlE5GLC2sYomG6cxDnMq4DWL3tVBbBnOCkany+p0oWuhSGsbnEWVDHvA3Wo3uuY7NdL3iTPhIHbZ+0AkgjHT99LYZHr4lhTJP8XU6UKT15aDJyljvRFuWrcHKrQ18VSiIwOQoQzbAVAc=";
 
     private Map<String, Variant<?>> resultMap;
 
@@ -74,8 +75,8 @@ public class NMSettingsConverterTest {
     private Exception occurredException;
     private SemanticVersion nmVersion = SemanticVersion.parse("1.40");
 
-    private static final List<Byte> IP6_BYTE_ARRAY_ADDRESS =
-            Arrays.asList(new Byte[] {32, 1, 72, 96, 72, 96, 0, 0, 0, 0, 0, 0, 0, 0, -120, 68});
+    private static final List<Byte> IP6_BYTE_ARRAY_ADDRESS = Arrays
+            .asList(new Byte[] { 32, 1, 72, 96, 72, 96, 0, 0, 0, 0, 0, 0, 0, 0, -120, 68 });
 
     @Test
     public void buildSettingsShouldThrowWhenGivenEmptyMap() {
@@ -720,7 +721,7 @@ public class NMSettingsConverterTest {
 
         thenNoExceptionOccurred();
 
-        thenResultingMapContainsArray("eap", new Variant<>(new String[] {"ttls"}).getValue());
+        thenResultingMapContainsArray("eap", new Variant<>(new String[] { "ttls" }).getValue());
         thenResultingMapContains("phase2-auth", "mschapv2");
         thenResultingMapContains("identity", "example-user-name");
         thenResultingMapContains("password", "secure-test-password-123!@#");
@@ -744,7 +745,7 @@ public class NMSettingsConverterTest {
 
         thenNoExceptionOccurred();
 
-        thenResultingMapContainsArray("eap", new Variant<>(new String[] {"ttls"}).getValue());
+        thenResultingMapContainsArray("eap", new Variant<>(new String[] { "ttls" }).getValue());
         thenResultingMapContains("phase2-auth", "mschapv2");
         thenResultingMapContains("anonymous-identity", "anonymous-identity-test-var");
         thenResultingMapContainsBytes("ca-cert", "binary ca cert");
@@ -766,7 +767,7 @@ public class NMSettingsConverterTest {
 
         thenNoExceptionOccurred();
 
-        thenResultingMapContainsArray("eap", new Variant<>(new String[] {"peap"}).getValue());
+        thenResultingMapContainsArray("eap", new Variant<>(new String[] { "peap" }).getValue());
         thenResultingMapContains("phase2-auth", "mschapv2");
         thenResultingMapContains("identity", "example-user-name");
         thenResultingMapContains("password", "secure-test-password-123!@#");
@@ -791,7 +792,7 @@ public class NMSettingsConverterTest {
 
         thenNoExceptionOccurred();
 
-        thenResultingMapContainsArray("eap", new Variant<>(new String[] {"peap"}).getValue());
+        thenResultingMapContainsArray("eap", new Variant<>(new String[] { "peap" }).getValue());
         thenResultingMapContains("anonymous-identity", "anonymous-identity-test-var");
         thenResultingMapContainsBytes("ca-cert", "binary ca cert");
         thenResultingMapContains("phase2-auth", "mschapv2");
@@ -827,7 +828,7 @@ public class NMSettingsConverterTest {
 
         thenNoExceptionOccurred();
 
-        thenResultingMapContainsArray("eap", new Variant<>(new String[] {"tls"}).getValue());
+        thenResultingMapContainsArray("eap", new Variant<>(new String[] { "tls" }).getValue());
         thenResultingMapNotContains("phase2-auth");
         thenResultingMapContains("identity", "username@email.com");
         thenResultingMapContainsBytes("ca-cert", "binary ca cert");
@@ -892,7 +893,7 @@ public class NMSettingsConverterTest {
 
         thenNoExceptionOccurred();
 
-        thenResultingMapContainsArray("eap", new Variant<>(new String[] {"tls"}).getValue());
+        thenResultingMapContainsArray("eap", new Variant<>(new String[] { "tls" }).getValue());
         thenResultingMapContains("identity", "username@email.com");
         thenResultingMapContainsBytes("client-cert", "binary client cert");
         thenResultingMapContains("private-key-password", "sOPM6ph9zBENU0rrOiZhIAk8wn26W8qj0r+DBVu6Zbk=");
@@ -923,7 +924,7 @@ public class NMSettingsConverterTest {
 
         thenNoExceptionOccurred();
 
-        thenResultingMapContainsArray("eap", new Variant<>(new String[] {"tls"}).getValue());
+        thenResultingMapContainsArray("eap", new Variant<>(new String[] { "tls" }).getValue());
         thenResultingMapContains("identity", "username@email.com");
         thenResultingMapContainsBytes("client-cert", "binary client cert");
         thenResultingMapContains("private-key-password", "sOPM6ph9zBENU0rrOiZhIAk8wn26W8qj0r+DBVu6Zbk=");
@@ -1366,6 +1367,7 @@ public class NMSettingsConverterTest {
 
         thenNoExceptionOccurred();
         thenResultingMapContains("apn", "mobile.provider.com");
+        thenResultingMapContains("auto-config", true);
     }
 
     @Test
@@ -1383,6 +1385,7 @@ public class NMSettingsConverterTest {
         thenResultingMapContains("username", "username");
         thenResultingMapContains("password", "password");
         thenResultingMapContains("number", "unaStringaPerMe");
+        thenResultingMapContains("auto-config", true);
     }
 
     @Test
@@ -1398,16 +1401,6 @@ public class NMSettingsConverterTest {
         thenResultingMapContains("apn", "mobile.provider.com");
         thenResultingMapNotContains("username");
         thenResultingMapNotContains("password");
-    }
-
-    @Test
-    public void buildGsmSettingsShouldAlwaysEnableAutoConfig() {
-        givenMapWith("net.interface.ttyACM0.config.apn", "mobile.provider.com");
-        givenNetworkPropsCreatedWithTheMap(this.internetNetworkPropertiesInstanciationMap);
-
-        whenBuildGsmSettingsIsRunWith(this.networkProperties, "ttyACM0");
-
-        thenNoExceptionOccurred();
         thenResultingMapContains("auto-config", true);
     }
 
@@ -1721,7 +1714,7 @@ public class NMSettingsConverterTest {
         thenResultingBuildAllMapContains("connection", "type", "802-11-wireless");
         thenResultingBuildAllMapContains("802-11-wireless-security", "key-mgmt", "wpa-eap");
 
-        thenResultingBuildAllMapContainsArray("802-1x", "eap", new Variant<>(new String[] {"ttls"}).getValue());
+        thenResultingBuildAllMapContainsArray("802-1x", "eap", new Variant<>(new String[] { "ttls" }).getValue());
         thenResultingBuildAllMapContains("802-1x", "phase2-auth", "mschapv2");
         thenResultingBuildAllMapContains("802-1x", "anonymous-identity", "anonymous-identity-test-var");
         thenResultingBuildAllMapContainsBytes("802-1x", "ca-cert", "binary ca cert");
