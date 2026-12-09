@@ -15,11 +15,18 @@ package org.eclipse.kura.nm.configuration;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import io.qameta.allure.Description;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.eclipse.kura.test.annotations.TestData;
+import org.eclipse.kura.test.annotations.TestExpectedResults;
+import org.eclipse.kura.test.annotations.TestLevel;
+import org.eclipse.kura.test.annotations.TestLevel.Levels;
+import org.eclipse.kura.test.annotations.TestTechnique;
+import org.eclipse.kura.test.annotations.TestTechnique.Techniques;
 import org.freedesktop.dbus.types.UInt32;
 import org.freedesktop.dbus.types.Variant;
 import org.junit.Test;
@@ -30,6 +37,11 @@ public class NMSettingsComparatorTest {
     private Map<String, Map<String, Variant<?>>> oldSettings = new HashMap<>();
 
     @Test(expected = IllegalArgumentException.class)
+    @Description("Settings comparator throws when settings are null")
+    @TestData("A `null` connection configuration")
+    @TestExpectedResults("An exception is thrown")
+    @TestLevel(Levels.UNIT)
+    @TestTechnique(Techniques.EC)
     public void throwsWhenNewSettingsAreNull() {
         NMSettingsComparator.areSettingsEqual(null, oldSettings);
     }
