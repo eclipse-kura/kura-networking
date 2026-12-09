@@ -40,7 +40,8 @@
     <properties>
         <kura.workdir>${project.build.directory}/test-env</kura.workdir>
         <mockito.version>5.23.0</mockito.version>
-        <allure.version>3.1.1</allure.version>
+        <allure.version>3.2.0</allure.version>
+        <kura-test-annotations.version>1.0.0-SNAPSHOT</kura-test-annotations.version>
     </properties>
 
     <dependencyManagement>
@@ -91,6 +92,12 @@
         <dependency>
             <groupId>io.qameta.allure</groupId>
             <artifactId>allure-junit4</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.kura</groupId>
+            <artifactId>kura-test-annotations</artifactId>
+            <version>${kura-test-annotations.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
