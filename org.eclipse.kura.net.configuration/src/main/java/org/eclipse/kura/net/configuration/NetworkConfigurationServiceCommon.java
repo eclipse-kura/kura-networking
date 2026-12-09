@@ -61,7 +61,6 @@ public class NetworkConfigurationServiceCommon {
         tocd.setDescription("Network Configuration Service");
 
         Tad tad = builder(NET_INTERFACES, NetworkConfigurationPropertyNames.PLATFORM_INTERFACES, Tscalar.STRING)
-                .withCardinality(10000)
                 .withRequired(true)
                 .build();
         tocd.addAD(tad);
@@ -429,14 +428,12 @@ public class NetworkConfigurationServiceCommon {
                         String.format(PREFIX + "%s.config.ip4.dnsServers", ifaceName),
                         NetworkConfigurationPropertyNames.CONFIG_IPV4_DNS_SERVERS,
                         Tscalar.STRING)
-                .withCardinality(10000)
                 .build());
 
         tocd.addAD(builder(
                         String.format(PREFIX + "%s.config.ip4.winsServers", ifaceName),
                         NetworkConfigurationPropertyNames.CONFIG_IPV4_WINS_SERVERS,
                         Tscalar.STRING)
-                .withCardinality(10000)
                 .build());
     }
 
@@ -446,7 +443,6 @@ public class NetworkConfigurationServiceCommon {
                         String.format(PREFIX + "%s.config.ip6.dnsServers", ifaceName),
                         NetworkConfigurationPropertyNames.CONFIG_IPV6_DNS_SERVERS,
                         Tscalar.STRING)
-                .withCardinality(10000)
                 .build());
     }
 
@@ -818,7 +814,6 @@ public class NetworkConfigurationServiceCommon {
         private final String name;
         private final String description;
         private final Tscalar type;
-        private Integer cardinality = 0;
         private String defaultValue = "";
         private Boolean required = false;
 
@@ -826,11 +821,6 @@ public class NetworkConfigurationServiceCommon {
             this.name = name;
             this.description = NetworkConfigurationMessages.getMessage(messageId);
             this.type = type;
-        }
-
-        public TadBuilder withCardinality(Integer cardinality) {
-            this.cardinality = cardinality;
-            return this;
         }
 
         public TadBuilder withDefault(String defaultValue) {
@@ -848,7 +838,7 @@ public class NetworkConfigurationServiceCommon {
             tad.setId(this.name);
             tad.setName(this.name);
             tad.setType(this.type);
-            tad.setCardinality(this.cardinality);
+            tad.setCardinality(0);
             tad.setRequired(this.required);
             tad.setDefault(this.defaultValue);
             tad.setDescription(this.description);
