@@ -58,6 +58,7 @@ public abstract class AbstractFirewallConfigurationServiceImpl<
     private EventAdmin eventAdmin;
     protected AbstractLinuxFirewall firewall;
     protected CommandExecutorService executorService;
+    private String kuraServicePid;
 
     public void setEventAdminInternal(EventAdmin eventAdmin) {
         this.eventAdmin = eventAdmin;
@@ -69,18 +70,13 @@ public abstract class AbstractFirewallConfigurationServiceImpl<
 
     @Activate
     public void activate(ComponentContext componentContext, Map<String, Object> properties) {
-        String kuraServicePid = (String) componentContext.getProperties().get("kura.service.pid");
-        logger.info("Activating {}...", kuraServicePid);
+        this.kuraServicePid = (String) componentContext.getProperties().get("kura.service.pid");
+        logger.info("Activating {}...", this.kuraServicePid);
 
         this.firewall = getLinuxFirewall();
+        updated(properties);
 
-        if (hasFirewallConfiguration(properties)) {
-            updated(properties);
-        } else {
-            logger.warn("{} has no configuration: the current firewall rules are kept", kuraServicePid);
-        }
-
-        logger.info("Activating {}... Done.", kuraServicePid);
+        logger.info("Activating {}... Done.", this.kuraServicePid);
     }
 
     @Deactivate
@@ -92,6 +88,11 @@ public abstract class AbstractFirewallConfigurationServiceImpl<
 
     @Modified
     public synchronized void updated(Map<String, Object> properties) {
+        if (!hasFirewallConfiguration(properties)) {
+            logger.warn("{} has no configuration: the current firewall rules are kept", this.kuraServicePid);
+            return;
+        }
+
         if (logger.isDebugEnabled()) {
             logger.debug("updated()");
             for (Entry<String, Object> entry : properties.entrySet()) {
@@ -115,9 +116,11 @@ public abstract class AbstractFirewallConfigurationServiceImpl<
         this.eventAdmin.postEvent(new FirewallConfigurationChangeEvent(properties));
     }
 
-    private static boolean hasFirewallConfiguration(final Map<String, Object> properties) {
-        return properties != null && properties.keySet().stream().anyMatch(key -> key.startsWith("firewall."));
+    private boolean hasFirewallConfiguration(final Map<String, Object> properties) {
+        return properties != null && getFirewallPropertyNames().stream().anyMatch(properties::containsKey);
     }
+
+    protected abstract List<String> getFirewallPropertyNames();
 
     protected abstract FirewallConfiguration buildFirewallConfigurationFromProperties(Map<String, Object> properties);
 
