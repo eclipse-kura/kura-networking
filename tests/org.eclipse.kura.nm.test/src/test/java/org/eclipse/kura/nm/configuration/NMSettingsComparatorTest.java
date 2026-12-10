@@ -15,13 +15,13 @@ package org.eclipse.kura.nm.configuration;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import io.qameta.allure.Description;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.eclipse.kura.test.annotations.TestData;
+import org.eclipse.kura.test.annotations.TestDescription;
 import org.eclipse.kura.test.annotations.TestExpectedResults;
 import org.eclipse.kura.test.annotations.TestLevel;
 import org.eclipse.kura.test.annotations.TestLevel.Levels;
@@ -37,7 +37,7 @@ public class NMSettingsComparatorTest {
     private Map<String, Map<String, Variant<?>>> oldSettings = new HashMap<>();
 
     @Test(expected = IllegalArgumentException.class)
-    @Description("Settings comparator throws when the new settings are null")
+    @TestDescription("Settings comparator throws when the new settings are null")
     @TestData("New settings: `null`; old settings: empty map")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
     @TestLevel(Levels.UNIT)
@@ -47,7 +47,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    @Description("Settings comparator throws when the old settings are null")
+    @TestDescription("Settings comparator throws when the old settings are null")
     @TestData("New settings: empty map; old settings: `null`")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
     @TestLevel(Levels.UNIT)
@@ -57,7 +57,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    @Description("Settings comparator throws when both the new and the old settings are null")
+    @TestDescription("Settings comparator throws when both the new and the old settings are null")
     @TestData("New settings: `null`; old settings: `null`")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
     @TestLevel(Levels.UNIT)
@@ -67,7 +67,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    @Description("Settings comparator throws when a setting map of the new settings is null")
+    @TestDescription("Settings comparator throws when a setting map of the new settings is null")
     @TestData("New settings: `connection` = `null`; "
             + "old settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
@@ -84,7 +84,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    @Description("Settings comparator throws when a setting map of the old settings is null")
+    @TestDescription("Settings comparator throws when a setting map of the old settings is null")
     @TestData("New settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`; "
             + "old settings: `connection` = `null`")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
@@ -100,7 +100,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    @Description("Settings comparator throws when the same setting map is null in both the new and the old settings")
+    @TestDescription("Settings comparator throws when the same setting map is null in both the new and the old settings")
     @TestData("New settings: `connection` = `null`; old settings: `connection` = `null`")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
     @TestLevel(Levels.UNIT)
@@ -112,7 +112,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    @Description("Settings comparator throws when a property value of the new settings is null")
+    @TestDescription("Settings comparator throws when a property value of the new settings is null")
     @TestData("New settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `null`; "
             + "old settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
@@ -130,7 +130,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    @Description("Settings comparator throws when a property value of the old settings is null")
+    @TestDescription("Settings comparator throws when a property value of the old settings is null")
     @TestData("New settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`; "
             + "old settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `null`")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
@@ -149,7 +149,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    @Description("Settings comparator throws when the same property value is null in both the new and the old settings")
+    @TestDescription("Settings comparator throws when the same property value is null in both the new and the old settings")
     @TestData("New and old settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `null`")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
     @TestLevel(Levels.UNIT)
@@ -166,7 +166,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports settings with the same properties and values as equal")
+    @TestDescription("Settings comparator reports settings with the same properties and values as equal")
     @TestData("New and old settings, built as distinct instances: "
             + "`connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`")
     @TestExpectedResults("`areSettingsEqual` returns `true`")
@@ -185,7 +185,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator compares byte array values by content")
+    @TestDescription("Settings comparator compares byte array values by content")
     @TestData("New and old settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`, "
             + "`802-11-wireless.ssid` = UTF-8 bytes of `MyWiFiSSID`, held in two distinct `byte[]` instances")
     @TestExpectedResults("`areSettingsEqual` returns `true`")
@@ -212,7 +212,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports new settings missing a setting of the old settings as different")
+    @TestDescription("Settings comparator reports new settings missing a setting of the old settings as different")
     @TestData("New settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`; "
             + "old settings: the same `connection` and `ipv4.method` = `auto`")
     @TestExpectedResults("`areSettingsEqual` returns `false`")
@@ -234,7 +234,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator compares array of dictionaries values by content")
+    @TestDescription("Settings comparator compares array of dictionaries values by content")
     @TestData("New and old settings, built as distinct instances: "
             + "`connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`, `ipv4.method` = `manual`, "
             + "`ipv4.address-data` (`aa{sv}`) = `[{address: 172.16.1.1, prefix: 24 (UInt32)}]`")
@@ -272,7 +272,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports two empty settings as equal")
+    @TestDescription("Settings comparator reports two empty settings as equal")
     @TestData("New settings: empty map; old settings: empty map")
     @TestExpectedResults("`areSettingsEqual` returns `true`")
     @TestLevel(Levels.UNIT)
@@ -282,7 +282,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports empty new settings as different from non-empty old settings")
+    @TestDescription("Settings comparator reports empty new settings as different from non-empty old settings")
     @TestData("New settings: empty map; "
             + "old settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`")
     @TestExpectedResults("`areSettingsEqual` returns `false`")
@@ -297,7 +297,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports non-empty new settings as different from empty old settings")
+    @TestDescription("Settings comparator reports non-empty new settings as different from empty old settings")
     @TestData("New settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`; "
             + "old settings: empty map")
     @TestExpectedResults("`areSettingsEqual` returns `false`")
@@ -312,7 +312,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports settings with the same properties but different values as different")
+    @TestDescription("Settings comparator reports settings with the same properties but different values as different")
     @TestData("New settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`; "
             + "old settings: `connection.id` = `My Ethernet`, `connection.autoconnect-retries` = `2`")
     @TestExpectedResults("`areSettingsEqual` returns `false`")
@@ -331,7 +331,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports different byte array values as different")
+    @TestDescription("Settings comparator reports different byte array values as different")
     @TestData("New and old settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`; "
             + "`802-11-wireless.ssid` = UTF-8 bytes of `MyWiFiSSID` in the new settings "
             + "and of `MyOtherWiFiSSID` in the old settings")
@@ -359,7 +359,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports different array of dictionaries values as different")
+    @TestDescription("Settings comparator reports different array of dictionaries values as different")
     @TestData("New and old settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`, "
             + "`ipv4.method` = `manual`; `ipv4.address-data` (`aa{sv}`) = "
             + "`[{address: 172.16.1.1, prefix: 24 (UInt32)}]` in the new settings "
@@ -398,7 +398,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports new settings with different values and missing a setting "
+    @TestDescription("Settings comparator reports new settings with different values and missing a setting "
             + "of the old settings as different")
     @TestData("New settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`; "
             + "old settings: `connection.id` = `My Ethernet`, `connection.autoconnect-retries` = `2`, "
@@ -422,7 +422,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports new settings with a setting missing from the old settings as different")
+    @TestDescription("Settings comparator reports new settings with a setting missing from the old settings as different")
     @TestData("New settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`, "
             + "`ipv4.method` = `auto`; "
             + "old settings: `connection.id` = `My Ethernet`, `connection.autoconnect-retries` = `2`")
@@ -445,7 +445,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports the same setting with different properties as different")
+    @TestDescription("Settings comparator reports the same setting with different properties as different")
     @TestData("New settings: `ipv4.method` = `auto`; "
             + "old settings: `ipv4.method` = `manual`, "
             + "`ipv4.address-data` (`aa{sv}`) = `[{address: 172.16.1.2, prefix: 24 (UInt32)}]`")
@@ -469,7 +469,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator compares string array values by content")
+    @TestDescription("Settings comparator compares string array values by content")
     @TestData("New and old settings, built as distinct instances: `connection.id` = `My WiFi`, "
             + "`ipv4.method` = `manual`, `ipv4.dns` (`as`) = `[8.8.8.8, 8.8.4.4]`, `ipv4.ignore-auto-dns` = `true`")
     @TestExpectedResults("`areSettingsEqual` returns `true`")
@@ -500,7 +500,7 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @Description("Settings comparator reports different string array values as different")
+    @TestDescription("Settings comparator reports different string array values as different")
     @TestData("New and old settings: `connection.id` = `My WiFi`, `ipv4.method` = `manual`, "
             + "`ipv4.ignore-auto-dns` = `true`; `ipv4.dns` (`as`) = `[8.8.8.8, 8.8.4.4]` in the new settings "
             + "and `[1.1.1.1, 1.0.0.1]` in the old settings")
