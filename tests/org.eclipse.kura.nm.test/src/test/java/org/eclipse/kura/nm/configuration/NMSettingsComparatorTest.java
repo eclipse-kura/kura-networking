@@ -100,7 +100,8 @@ public class NMSettingsComparatorTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    @TestDescription("Settings comparator throws when the same setting map is null in both the new and the old settings")
+    @TestDescription(
+            "Settings comparator throws when the same setting map is null in both the new and the old settings")
     @TestData("New settings: `connection` = `null`; old settings: `connection` = `null`")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
     @TestLevel(Levels.UNIT)
@@ -149,7 +150,8 @@ public class NMSettingsComparatorTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    @TestDescription("Settings comparator throws when the same property value is null in both the new and the old settings")
+    @TestDescription(
+            "Settings comparator throws when the same property value is null in both the new and the old settings")
     @TestData("New and old settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `null`")
     @TestExpectedResults("An `IllegalArgumentException` is thrown")
     @TestLevel(Levels.UNIT)
@@ -422,7 +424,8 @@ public class NMSettingsComparatorTest {
     }
 
     @Test
-    @TestDescription("Settings comparator reports new settings with a setting missing from the old settings as different")
+    @TestDescription(
+            "Settings comparator reports new settings with a setting missing from the old settings as different")
     @TestData("New settings: `connection.id` = `My WiFi`, `connection.autoconnect-retries` = `1`, "
             + "`ipv4.method` = `auto`; "
             + "old settings: `connection.id` = `My Ethernet`, `connection.autoconnect-retries` = `2`")
