@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.eclipse.kura.KuraErrorCode;
 import org.eclipse.kura.KuraException;
 import org.eclipse.kura.KuraIOException;
 import org.eclipse.kura.executor.CommandExecutorService;
@@ -49,7 +50,7 @@ public class NMStatusServiceImpl implements NetworkStatusService {
 
     private CommandExecutorService commandExecutorService;
 
-    private NMDbusConnector nmDbusConnector;
+    private volatile NMDbusConnector nmDbusConnector;
     private final boolean acquiresNmDbusConnector;
 
     @Reference(
@@ -108,7 +109,7 @@ public class NMStatusServiceImpl implements NetworkStatusService {
     public List<String> getInterfaceIds() throws KuraException {
         List<String> interfaces = new ArrayList<>();
         try {
-            interfaces = this.nmDbusConnector.getInterfaceIds();
+            interfaces = getConnector().getInterfaceIds();
         } catch (DBusException e) {
             throw new KuraIOException(e, "Could not retrieve interfaces from NM.");
         }
@@ -123,7 +124,7 @@ public class NMStatusServiceImpl implements NetworkStatusService {
         Optional<NetworkInterfaceStatus> networkInterfaceStatus = Optional.empty();
         try {
             NetworkInterfaceStatus status =
-                    this.nmDbusConnector.getInterfaceStatus(interfaceId, recompute, this.commandExecutorService);
+                    getConnector().getInterfaceStatus(interfaceId, recompute, this.commandExecutorService);
             if (Objects.nonNull(status)) {
                 networkInterfaceStatus = Optional.of(status);
             }
@@ -137,5 +138,13 @@ public class NMStatusServiceImpl implements NetworkStatusService {
         }
 
         return networkInterfaceStatus;
+    }
+
+    private NMDbusConnector getConnector() throws KuraException {
+        final NMDbusConnector connector = this.nmDbusConnector;
+        if (Objects.isNull(connector)) {
+            throw new KuraException(KuraErrorCode.SERVICE_UNAVAILABLE, "NetworkManager DBus connector not available");
+        }
+        return connector;
     }
 }

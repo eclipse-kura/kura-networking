@@ -92,6 +92,7 @@ public class MMPositionProvider implements PositionProvider {
 
     @Deactivate
     public void deactivate() {
+        stop();
         if (this.acquiresNmDbusConnector && Objects.nonNull(this.nmDbusConnector)) {
             this.nmDbusConnector = null;
             NMDbusConnector.release();
@@ -113,12 +114,17 @@ public class MMPositionProvider implements PositionProvider {
 
     @Override
     public void stop() {
-        this.positionRefreshTask.shutdownNow();
+        final ScheduledExecutorService task = this.positionRefreshTask;
+        if (Objects.isNull(task)) {
+            return;
+        }
+
+        this.positionRefreshTask = null;
+        task.shutdownNow();
         try {
-            this.positionRefreshTask.awaitTermination(30, TimeUnit.SECONDS);
+            task.awaitTermination(30, TimeUnit.SECONDS);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            this.positionRefreshTask = null;
         }
     }
 

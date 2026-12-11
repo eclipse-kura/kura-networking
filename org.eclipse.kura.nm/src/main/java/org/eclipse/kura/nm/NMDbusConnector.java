@@ -162,20 +162,25 @@ public class NMDbusConnector {
             return;
         }
 
-        instance.close();
-        instance = null;
-        references = 0;
+        try {
+            instance.close();
+        } finally {
+            instance = null;
+            references = 0;
+        }
     }
 
     private void close() {
-        try {
-            configurationEnforcementDisable();
-        } catch (DBusException | DBusExecutionException e) {
-            logger.warn("Cannot remove the configuration enforcement signal handlers", e);
-        }
-        this.modemTaskManager.modemTaskHandlerDisable();
         this.executorService.shutdownNow();
-        this.dbusConnection.disconnect();
+        synchronized (this) {
+            try {
+                configurationEnforcementDisable();
+            } catch (DBusException | DBusExecutionException e) {
+                logger.warn("Cannot remove the configuration enforcement signal handlers", e);
+            }
+            this.modemTaskManager.modemTaskHandlerDisable();
+            this.dbusConnection.disconnect();
+        }
         logger.info("NetworkManager DBus connection closed");
     }
 
