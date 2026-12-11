@@ -214,12 +214,7 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
 
         try {
             if (Objects.nonNull(this.nmDbusConnector)) {
-                try {
-                    this.nmDbusConnector.checkPermissions();
-                    this.nmDbusConnector.setSystemService(this.systemService);
-                } catch (DBusExecutionException e) {
-                    logger.error("Cannot check NetworkManager permissions due to: ", e);
-                }
+                checkNmPermissions();
             } else {
                 logger.warn("Detected null NMDbusConnector, some network configuration functionalities will not work.");
             }
@@ -252,6 +247,15 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
         releaseNmDbusConnector();
 
         logger.info("Deactivate NetworkConfigurationService... Done.");
+    }
+
+    private void checkNmPermissions() {
+        try {
+            this.nmDbusConnector.checkPermissions();
+            this.nmDbusConnector.setSystemService(this.systemService);
+        } catch (DBusExecutionException e) {
+            logger.error("Cannot check NetworkManager permissions due to: ", e);
+        }
     }
 
     private void releaseNmDbusConnector() {

@@ -81,9 +81,8 @@ public abstract class AbstractFirewallConfigurationServiceImpl<
 
     @Deactivate
     public void deactivate(ComponentContext componentContext) {
-        String kuraServicePid = (String) componentContext.getProperties().get("kura.service.pid");
-        logger.info("Deactivating {}...", kuraServicePid);
-        logger.info("Deactivating {}... Done.", kuraServicePid);
+        logger.info("Deactivating {}...", this.kuraServicePid);
+        logger.info("Deactivating {}... Done.", this.kuraServicePid);
     }
 
     @Modified
