@@ -28,6 +28,7 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.eclipse.kura.KuraErrorCode;
@@ -103,7 +104,7 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
     private LinuxNetworkUtil linuxNetworkUtil;
     private NetworkProperties networkProperties;
 
-    private volatile NMDbusConnector nmDbusConnector;
+    private final AtomicReference<NMDbusConnector> nmDbusConnector = new AtomicReference<>();
     private final boolean acquiresNmDbusConnector;
 
     // ----------------------------------------------------------------
@@ -187,7 +188,7 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
     }
 
     public NMConfigurationServiceImpl(NMDbusConnector nmDbusConnector) {
-        this.nmDbusConnector = Objects.requireNonNull(nmDbusConnector);
+        this.nmDbusConnector.set(Objects.requireNonNull(nmDbusConnector));
         this.acquiresNmDbusConnector = false;
     }
 
@@ -206,14 +207,14 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
 
         if (this.acquiresNmDbusConnector) {
             try {
-                this.nmDbusConnector = NMDbusConnector.acquire();
+                this.nmDbusConnector.set(NMDbusConnector.acquire());
             } catch (DBusExecutionException | DBusException e) {
                 logger.error("Cannot initialize NMDbusConnector due to: ", e);
             }
         }
 
         try {
-            if (Objects.nonNull(this.nmDbusConnector)) {
+            if (Objects.nonNull(this.nmDbusConnector.get())) {
                 checkNmPermissions();
             } else {
                 logger.warn("Detected null NMDbusConnector, some network configuration functionalities will not work.");
@@ -251,16 +252,15 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
 
     private void checkNmPermissions() {
         try {
-            this.nmDbusConnector.checkPermissions();
-            this.nmDbusConnector.setSystemService(this.systemService);
+            this.nmDbusConnector.get().checkPermissions();
+            this.nmDbusConnector.get().setSystemService(this.systemService);
         } catch (DBusExecutionException e) {
             logger.error("Cannot check NetworkManager permissions due to: ", e);
         }
     }
 
     private void releaseNmDbusConnector() {
-        if (this.acquiresNmDbusConnector && Objects.nonNull(this.nmDbusConnector)) {
-            this.nmDbusConnector = null;
+        if (this.acquiresNmDbusConnector && Objects.nonNull(this.nmDbusConnector.getAndSet(null))) {
             NMDbusConnector.release();
         }
     }
@@ -478,7 +478,7 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
     }
 
     private void writeNetworkConfigurationSettings(Map<String, Object> networkProperties) {
-        final NMDbusConnector connector = this.nmDbusConnector;
+        final NMDbusConnector connector = this.nmDbusConnector.get();
         if (Objects.isNull(connector)) {
             logger.error("Found null NMDbusConnector. Couldn't apply network configuration settings.");
             return;
@@ -521,7 +521,7 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
         // string.
         // We should wait until the connection is up, before applying the nat rule.
         String interfaceName = "";
-        final NMDbusConnector connector = this.nmDbusConnector;
+        final NMDbusConnector connector = this.nmDbusConnector.get();
         try {
             if (Objects.nonNull(connector)) {
                 interfaceName = connector.getInterfaceName(interfaceId);
