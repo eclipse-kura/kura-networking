@@ -21,7 +21,6 @@ import java.security.cert.Certificate;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -51,8 +50,9 @@ import org.eclipse.kura.nm.NetworkProperties;
 import org.eclipse.kura.nm.configuration.event.NetworkConfigurationChangeEvent;
 import org.eclipse.kura.nm.configuration.monitor.DhcpServerMonitor;
 import org.eclipse.kura.nm.configuration.monitor.DnsServerMonitor;
+import org.eclipse.kura.nm.configuration.writer.AutoNatRulesApplier;
 import org.eclipse.kura.nm.configuration.writer.DhcpServerConfigWriter;
-import org.eclipse.kura.nm.configuration.writer.FirewallNatConfigWriter;
+import org.eclipse.kura.nm.signal.handlers.NMDeviceActivatedHandler;
 import org.eclipse.kura.security.keystore.KeystoreService;
 import org.eclipse.kura.system.SystemService;
 import org.freedesktop.dbus.exceptions.DBusException;
@@ -84,8 +84,6 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
     private static final String MODEM_PORT_REGEX = "^\\d+-\\d+";
     private static final Pattern PPP_INTERFACE = Pattern.compile("ppp\\d+");
 
-    private static final List<NetInterfaceType> SUPPORTED_NAT_INTERFACE_TYPES = Arrays.asList(
-            NetInterfaceType.ETHERNET, NetInterfaceType.WIFI, NetInterfaceType.MODEM, NetInterfaceType.VLAN);
     private static final List<NetInterfaceType> SUPPORTED_DHCP_SERVER_INTERFACE_TYPES =
             Arrays.asList(NetInterfaceType.ETHERNET, NetInterfaceType.WIFI, NetInterfaceType.VLAN);
 
@@ -96,10 +94,12 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
     private CryptoService cryptoService;
     private SystemService systemService;
 
-    private Map<String, KeystoreService> keystoreServices = new HashMap<>();
+    private final Map<String, KeystoreService> keystoreServices = new HashMap<>();
 
     private DhcpServerMonitor dhcpServerMonitor;
     private DnsServerMonitor dnsServerMonitor;
+    private AutoNatRulesApplier autoNatRulesApplier;
+    private NMDeviceActivatedHandler deviceActivatedHandler;
 
     private LinuxNetworkUtil linuxNetworkUtil;
     private NetworkProperties networkProperties;
@@ -204,6 +204,8 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
         this.linuxNetworkUtil = new LinuxNetworkUtil(this.commandExecutorService);
         this.dhcpServerMonitor = new DhcpServerMonitor(this.commandExecutorService);
         this.dnsServerMonitor = new DnsServerMonitor(this.dnsServer, this.commandExecutorService);
+        this.autoNatRulesApplier = new AutoNatRulesApplier(this.commandExecutorService, this.nmDbusConnector::get);
+        this.deviceActivatedHandler = new NMDeviceActivatedHandler(this.autoNatRulesApplier::refresh);
 
         if (this.acquiresNmDbusConnector) {
             try {
@@ -216,6 +218,7 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
         try {
             if (Objects.nonNull(this.nmDbusConnector.get())) {
                 checkNmPermissions();
+                addDeviceActivatedHandler();
             } else {
                 logger.warn("Detected null NMDbusConnector, some network configuration functionalities will not work.");
             }
@@ -229,6 +232,8 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
                 update(this.networkProperties.getProperties());
             }
         } catch (RuntimeException e) {
+            removeDeviceActivatedHandler();
+            this.autoNatRulesApplier.close();
             releaseNmDbusConnector();
             throw e;
         }
@@ -245,6 +250,9 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
         this.dnsServerMonitor.stop();
         this.dnsServerMonitor.clear();
 
+        removeDeviceActivatedHandler();
+        this.autoNatRulesApplier.close();
+
         releaseNmDbusConnector();
 
         logger.info("Deactivate NetworkConfigurationService... Done.");
@@ -256,6 +264,26 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
             this.nmDbusConnector.get().setSystemService(this.systemService);
         } catch (DBusExecutionException e) {
             logger.error("Cannot check NetworkManager permissions due to: ", e);
+        }
+    }
+
+    private void addDeviceActivatedHandler() {
+        try {
+            this.nmDbusConnector.get().addDeviceActivatedHandler(this.deviceActivatedHandler);
+        } catch (DBusException | DBusExecutionException e) {
+            logger.warn("Cannot listen to the device activations. Auto NAT rules will not follow them.", e);
+        }
+    }
+
+    private void removeDeviceActivatedHandler() {
+        final NMDbusConnector connector = this.nmDbusConnector.get();
+        if (Objects.isNull(connector)) {
+            return;
+        }
+        try {
+            connector.removeDeviceActivatedHandler(this.deviceActivatedHandler);
+        } catch (DBusException | DBusExecutionException e) {
+            logger.warn("Cannot stop listening to the device activations", e);
         }
     }
 
@@ -304,12 +332,14 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
             decryptAndConvertCertificatesProperties(modifiedProps, interfaces);
 
             writeNetworkConfigurationSettings(modifiedProps);
-            writeFirewallNatRules(interfaces, modifiedProps);
             writeDhcpServerConfiguration(interfaces);
             this.dnsServerMonitor.setNetworkProperties(this.networkProperties);
-
             this.dhcpServerMonitor.start();
+
             this.dnsServerMonitor.start();
+
+            this.autoNatRulesApplier.apply(this.networkProperties);
+
             this.eventAdmin.postEvent(new NetworkConfigurationChangeEvent(modifiedProps));
         } catch (KuraException e) {
             logger.error("Failed to apply network configuration", e);
@@ -367,8 +397,8 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
 
                 Object value = prop.getValue();
 
-                if (value instanceof Password) {
-                    modifiedProps.put(prop.getKey(), decryptPassword(((Password) value).toString()));
+                if (value instanceof Password password) {
+                    modifiedProps.put(prop.getKey(), decryptPassword(password.toString()));
                 } else if (value instanceof String) {
                     modifiedProps.put(prop.getKey(), decryptPassword(value.toString()));
                 } else {
@@ -386,9 +416,7 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
 
                 Object prop = modifiedProps.get(key);
 
-                if (prop instanceof String) {
-                    String keystorePid = (String) prop;
-
+                if (prop instanceof String keystorePid) {
                     findAndDecodeCertificatesForInterface(
                             interfaceName, modifiedProps, this.keystoreServices.get(keystorePid));
                 }
@@ -436,12 +464,10 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
 
     private Certificate getTrustedCertificateFromKeystore(String certificateName, KeystoreService keystoreService)
             throws KuraException {
-        if (keystoreService.getEntry(certificateName) instanceof TrustedCertificateEntry) {
-            TrustedCertificateEntry cert = (TrustedCertificateEntry) keystoreService.getEntry(certificateName);
-            return cert.getTrustedCertificate();
-        } else if (keystoreService.getEntry(certificateName) instanceof PrivateKeyEntry) {
-            PrivateKeyEntry cert = (PrivateKeyEntry) keystoreService.getEntry(certificateName);
-            return cert.getCertificate();
+        if (keystoreService.getEntry(certificateName) instanceof TrustedCertificateEntry trustedCertificateEntry) {
+            return trustedCertificateEntry.getTrustedCertificate();
+        } else if (keystoreService.getEntry(certificateName) instanceof PrivateKeyEntry privateKeyEntry) {
+            return privateKeyEntry.getCertificate();
         } else {
             throw new KuraException(
                     KuraErrorCode.CONFIGURATION_ERROR,
@@ -462,9 +488,7 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
     }
 
     @Override
-    @SuppressWarnings("restriction")
     public synchronized ComponentConfiguration getConfiguration() throws KuraException {
-
         return NetworkConfigurationServiceCommon.getConfiguration(
                 NetworkConfigurationServiceCommon.PID, this.networkProperties.getProperties(), Optional.empty());
     }
@@ -491,93 +515,15 @@ public class NMConfigurationServiceImpl implements SelfConfiguringComponent {
         }
     }
 
-    private void writeFirewallNatRules(Set<String> interfaceIds, Map<String, Object> properties) {
-        List<String> wanInterfaceNames = new LinkedList<>();
-        List<String> natInterfaceNames = new LinkedList<>();
-
-        interfaceIds.forEach(interfaceId -> {
-            String interfaceName = getInterfaceName(properties, interfaceId);
-
-            if (isWanInterface(interfaceId)) {
-                wanInterfaceNames.add(interfaceName);
-            }
-
-            if (isNatValid(interfaceId)) {
-                natInterfaceNames.add(interfaceName);
-            }
-        });
-
-        try {
-            FirewallNatConfigWriter firewallNatConfigWriter =
-                    new FirewallNatConfigWriter(this.commandExecutorService, wanInterfaceNames, natInterfaceNames);
-            firewallNatConfigWriter.writeConfiguration();
-        } catch (KuraException e) {
-            logger.error("Failed to write NAT configuration.", e);
-        }
-    }
-
-    private String getInterfaceName(Map<String, Object> properties, String interfaceId) {
-        // I don't like it, really. If the interface is not up, NM will return an empty
-        // string.
-        // We should wait until the connection is up, before applying the nat rule.
-        String interfaceName = "";
-        final NMDbusConnector connector = this.nmDbusConnector.get();
-        try {
-            if (Objects.nonNull(connector)) {
-                interfaceName = connector.getInterfaceName(interfaceId);
-            }
-        } catch (DBusException e) {
-            logger.debug("Cannot retrieve information for {} interface", interfaceId, e);
-        }
-        if (Objects.isNull(interfaceName) || interfaceName.isEmpty()) {
-            NetInterfaceType type =
-                    NetInterfaceType.valueOf((String) properties.get(String.format(PREFIX + "%s.type", interfaceId)));
-            if (NetInterfaceType.MODEM.equals(type)) {
-                Integer pppNum = (Integer) properties.get(String.format(PREFIX + "%s.config.pppNum", interfaceId));
-                interfaceName = "ppp" + pppNum;
-            } else {
-                interfaceName = interfaceId;
-            }
-        }
-        return interfaceName;
-    }
-
-    private boolean isWanInterface(String interfaceName) {
-        Optional<NetInterfaceStatus> status = getNetInterfaceStatus(interfaceName);
-
-        if (status.isPresent()) {
-            return status.get() == NetInterfaceStatus.netIPv4StatusEnabledWAN;
-        }
-        return false;
-    }
-
-    private boolean isNatValid(String interfaceName) {
-        Optional<NetInterfaceType> type = NetworkConfigurationServiceCommon.getNetworkTypeFromProperties(
-                interfaceName, this.networkProperties.getProperties());
-        Optional<Boolean> isNatEnabled =
-                this.networkProperties.getOpt(Boolean.class, "net.interface.%s.config.nat.enabled", interfaceName);
-        Optional<NetInterfaceStatus> status = getNetInterfaceStatus(interfaceName);
-
-        if (type.isPresent() && isNatEnabled.isPresent() && status.isPresent()) {
-            boolean isSupportedType = SUPPORTED_NAT_INTERFACE_TYPES.contains(type.get());
-            boolean isNat = isNatEnabled.get();
-            boolean isLan = status.get() == NetInterfaceStatus.netIPv4StatusEnabledLAN;
-
-            return isSupportedType && isNat && isLan;
-        }
-
-        return false;
-    }
-
     private void writeDhcpServerConfiguration(Set<String> interfaceNames) {
         interfaceNames.forEach(interfaceName -> {
             if (isDhcpServerValid(interfaceName)) {
                 DhcpServerConfigWriter dhcpServerConfigWriter =
                         buildDhcpServerConfigWriter(interfaceName, this.networkProperties);
                 try {
-                    this.dhcpServerMonitor.disable(interfaceName); // Side effect: we rely on the monitor bringing the
-                    // server back up so that the configuration change
-                    // takes effect
+                    this.dhcpServerMonitor.disable(interfaceName);
+                    // Side effect: we rely on the monitor bringing the
+                    // server back up so that the configuration change takes effect
                     dhcpServerConfigWriter.writeConfiguration();
                     this.dhcpServerMonitor.putDhcpServerInterfaceConfiguration(interfaceName, true);
 
