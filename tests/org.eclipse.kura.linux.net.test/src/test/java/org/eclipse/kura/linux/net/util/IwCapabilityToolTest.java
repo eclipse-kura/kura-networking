@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2021, 2026 Sterwen-Technology and others
+ * Copyright (c) 2021, 2026 Eurotech and/or its affiliates and others
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -8,8 +8,8 @@
  * SPDX-License-Identifier: EPL-2.0
  *
  * Contributors:
- *  Sterwen-Technology
  *  Eurotech
+ *  Sterwen-Technology
  ******************************************************************************/
 package org.eclipse.kura.linux.net.util;
 
