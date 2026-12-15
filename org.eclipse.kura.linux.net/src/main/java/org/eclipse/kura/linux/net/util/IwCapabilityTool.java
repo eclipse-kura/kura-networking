@@ -10,6 +10,7 @@
  * Contributors:
  *  Eurotech
  *  Sterwen-Technology
+ *  Anxhela Kazazi
  *******************************************************************************/
 package org.eclipse.kura.linux.net.util;
 
@@ -46,7 +47,7 @@ public class IwCapabilityTool {
     private static final Pattern RSN_CAPABILITY_PATTERN = Pattern.compile("^\\s*Device supports RSN.*$");
     private static final Pattern COUNTRY_PATTERN = Pattern.compile("country (..): .*");
     private static final Pattern FREQUENCY_CHANNEL_PATTERN = Pattern.compile(
-            "^\\* ([0-9]+) MHz \\[([0-9]+)\\](?: \\((\\d{0,3}\\.\\d{0,2}) dBm\\)){0,1}[\\(\\w\\\\\\s,)]*$");
+            "^\\* (\\d+)(?:\\.\\d+)? MHz \\[(\\d+)\\](?: \\((\\d{0,3}\\.\\d{0,2}) dBm\\))?[\\(\\w\\\\\\s,)]*$");
     private static final Pattern VHT_PATTERN = Pattern.compile("^\\s*VHT Capabilities.*$");
     private static final Pattern DFS_PATTERN = Pattern.compile("^.+DFS_OFFLOAD.+$");
 

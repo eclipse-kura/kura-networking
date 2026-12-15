@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2021, 2026 Sterwen-Technology and others
+ * Copyright (c) 2021, 2026 Sterwen-Technology and/or its affiliates and others
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -8,8 +8,9 @@
  * SPDX-License-Identifier: EPL-2.0
  *
  * Contributors:
- *  Sterwen-Technology
  *  Eurotech
+ *  Sterwen-Technology
+ *  Anxhela Kazazi
  ******************************************************************************/
 package org.eclipse.kura.linux.net.util;
 
@@ -111,6 +112,15 @@ public class IwCapabilityToolTest {
                 + "                        * 5825 MHz [165] (20.0 dBm)\n";
     }
 
+    // iw >= 6.7 prints frequencies with a decimal part (e.g. "2412.0 MHz")
+    private String getWifi2GInfoDecimal() {
+        return getWifi2GInfo().replaceAll("([0-9]+) MHz", "$1.0 MHz");
+    }
+
+    private String getWifi5GInfoDecimal() {
+        return getWifi5GInfo().replaceAll("([0-9]+) MHz", "$1.0 MHz");
+    }
+
     @Test
     public void parsePhy() throws KuraException, java.io.IOException {
         String commandOutput = getPhyInfo();
@@ -135,6 +145,24 @@ public class IwCapabilityToolTest {
     @Test
     public void probeChannels_5G() throws KuraException {
         String commandOutput = getPhyInfo() + getWifi5GInfo();
+        CommandExecutorServiceStub executorServiceStub = new CommandExecutorServiceStub(successStatus);
+        executorServiceStub.writeOutput(commandOutput);
+        List<WifiChannel> channels = IwCapabilityTool.probeChannels("wlan0", executorServiceStub);
+        assertEquals(WIFI_5G_CHANNELS, channels.size());
+    }
+
+    @Test
+    public void probeChannels_2G_decimalFrequencies() throws KuraException {
+        String commandOutput = getPhyInfo() + getWifi2GInfoDecimal();
+        CommandExecutorServiceStub executorServiceStub = new CommandExecutorServiceStub(successStatus);
+        executorServiceStub.writeOutput(commandOutput);
+        List<WifiChannel> channels = IwCapabilityTool.probeChannels("wlan0", executorServiceStub);
+        assertEquals(WIFI_2G_CHANNELS, channels.size());
+    }
+
+    @Test
+    public void probeChannels_5G_decimalFrequencies() throws KuraException {
+        String commandOutput = getPhyInfo() + getWifi5GInfoDecimal();
         CommandExecutorServiceStub executorServiceStub = new CommandExecutorServiceStub(successStatus);
         executorServiceStub.writeOutput(commandOutput);
         List<WifiChannel> channels = IwCapabilityTool.probeChannels("wlan0", executorServiceStub);
