@@ -10,6 +10,7 @@
  * Contributors:
  *  Eurotech
  *  Sterwen-Technology
+ *  Anxhela Kazazi
  *******************************************************************************/
 package org.eclipse.kura.linux.net.util;
 
