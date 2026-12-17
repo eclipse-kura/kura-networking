@@ -64,8 +64,7 @@ public class AutoNatRulesApplier implements AutoCloseable {
     private final long retryDelayMillis;
 
     // Must stay single-threaded: networkProperties, appliedNames and pendingRetry
-    // are
-    // confined to its thread, and a new configuration relies on running after any
+    // are confined to its thread, and a new configuration relies on running after any
     // previous attempt.
     private final ScheduledThreadPoolExecutor worker;
 
