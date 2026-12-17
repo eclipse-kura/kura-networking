@@ -195,7 +195,7 @@ public class AutoNatRulesApplier implements AutoCloseable {
     private boolean applyRules() {
         final NMDbusConnector connector = this.nmDbusConnectorSupplier.get();
         if (Objects.isNull(connector)) {
-            logger.debug("NMDbusConnector not available. Keeping the current auto NAT rules.");
+            logger.warn("NMDbusConnector not available. Keeping the current auto NAT rules.");
             return false;
         }
 
