@@ -36,9 +36,9 @@ public class LinuxFirewallIPv6 extends AbstractLinuxFirewall {
     // The LinuxFirewall is a singleton, since at the creation of the object
     // it reads the iptables configuration from the filesystem once, instead of
     // reading it at every call of the constructor.
-    // However, it is dangerous in a multi-thread system because the CommandExecutorService
-    // is passed as an argument.
-    public static LinuxFirewallIPv6 getInstance(CommandExecutorService executorService) {
+    // However, it is dangerous in a multi-thread system because the
+    // CommandExecutorService is passed as an argument.
+    public static synchronized LinuxFirewallIPv6 getInstance(CommandExecutorService executorService) {
         if (linuxFirewall == null) {
             linuxFirewall = new LinuxFirewallIPv6(executorService);
         } else {

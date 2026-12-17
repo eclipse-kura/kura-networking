@@ -47,6 +47,7 @@ import org.eclipse.kura.nm.enums.NMDeviceType;
 import org.eclipse.kura.nm.signal.handlers.DeviceCreationLock;
 import org.eclipse.kura.nm.signal.handlers.DeviceStateLock;
 import org.eclipse.kura.nm.signal.handlers.NMConfigurationEnforcementHandler;
+import org.eclipse.kura.nm.signal.handlers.NMDeviceActivatedHandler;
 import org.eclipse.kura.nm.signal.handlers.NMDeviceAddedHandler;
 import org.eclipse.kura.nm.status.AccessPointsProperties;
 import org.eclipse.kura.nm.status.DevicePropertiesWrapper;
@@ -894,6 +895,18 @@ public class NMDbusConnector {
         logger.debug(
                 "Network configuration enforcement set to {} (Expected: false)",
                 this.configurationEnforcementHandlerIsArmed);
+    }
+
+    /**
+     * Registers a handler that, unlike the configuration enforcement ones, is
+     * notified also while a configuration is being applied.
+     */
+    public void addDeviceActivatedHandler(NMDeviceActivatedHandler handler) throws DBusException {
+        this.dbusConnection.addSigHandler(Device.StateChanged.class, handler);
+    }
+
+    public void removeDeviceActivatedHandler(NMDeviceActivatedHandler handler) throws DBusException {
+        this.dbusConnection.removeSigHandler(Device.StateChanged.class, handler);
     }
 
     public List<Location> getAvailableMMLocations() {
