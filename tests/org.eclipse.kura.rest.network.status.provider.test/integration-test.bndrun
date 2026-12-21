@@ -11,6 +11,14 @@ index: target/index.xml
 # Run all integration tests which are named xyzTest
 Test-Cases: ${classes;CONCRETE;PUBLIC;NAMED;*Test}
 
+# Allure loads the test classes by name: org.eclipse.kura.test.annotations.osgi finds them in the bundles
+# that require it (Eclipse-BuddyPolicy: dependent)
+Require-Bundle: org.eclipse.kura.test.annotations.osgi
+
+# Runs the JUnit 4 tests through the JUnit Vintage engine, and reports them to the Allure listener that
+# org.eclipse.kura.test.annotations.osgi registers as a service
+-tester: biz.aQute.tester.junit-platform
+
 -runproperties: \
     osgi.console=5002,\
     osgi.signedcontent.support=all,\
@@ -23,9 +31,10 @@ Test-Cases: ${classes;CONCRETE;PUBLIC;NAMED;*Test}
     log4j.configurationFile=file:${kura.workdir}/log4j/log4j.xml,\
 	org.osgi.framework.bootdelegation='org.mockito.internal.creation.bytebuddy.inject'
 
-# Inject JaCoCo agent args produced by maven (prepare-agent)
+# Inject JaCoCo agent args produced by maven (prepare-agent), and set where Allure writes its results
 -runvm: \
-	${argLine}
+	${argLine},\
+	-Dallure.results.directory=${project.build.directory}/allure-results
 
 # Used by Objenesis/Mockito and not actually optional
 -runsystempackages: sun.reflect
@@ -69,6 +78,12 @@ Test-Cases: ${classes;CONCRETE;PUBLIC;NAMED;*Test}
 	osgi.identity;filter:='(osgi.identity=org.eclipse.kura.core.cloud.factory)',\
 	osgi.identity;filter:='(osgi.identity=org.eclipse.kura.cloudconnection.kapua.mqtt.provider)',\
 	osgi.identity;filter:='(osgi.identity=org.eclipse.kura.db.h2db.provider)',\
+
+# Require the JUnit Platform tester and the Allure listener
+-runrequires.tester: \
+    osgi.identity;filter:='(osgi.identity=junit-platform-launcher)',\
+    osgi.identity;filter:='(osgi.identity=junit-vintage-engine)',\
+    osgi.identity;filter:='(osgi.identity=org.eclipse.kura.test.annotations.osgi)'
 
 # Require testing and tested bundle
 -runrequires: \
@@ -211,4 +226,11 @@ Test-Cases: ${classes;CONCRETE;PUBLIC;NAMED;*Test}
 	org.apache.logging.log4j.api;version='[2.25.5,2.25.6)',\
 	org.apache.logging.log4j.core;version='[2.25.5,2.25.6)',\
 	org.apache.logging.log4j.slf4j2.impl;version='[2.25.5,2.25.6)',\
-	org.eclipse.paho.client.mqttv3;version='[1.2.5,1.2.6)'
+	org.eclipse.paho.client.mqttv3;version='[1.2.5,1.2.6)',\
+	junit-jupiter-api;version='[5.14.5,5.14.6)',\
+	junit-platform-commons;version='[1.14.5,1.14.6)',\
+	junit-platform-engine;version='[1.14.5,1.14.6)',\
+	junit-platform-launcher;version='[1.14.5,1.14.6)',\
+	junit-vintage-engine;version='[5.14.5,5.14.6)',\
+	org.eclipse.kura.test.annotations.osgi;version='[1.1.0,1.1.1)',\
+	org.opentest4j;version='[1.3.0,1.3.1)'

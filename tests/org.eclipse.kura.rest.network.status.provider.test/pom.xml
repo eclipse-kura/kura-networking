@@ -29,6 +29,30 @@
             <groupId>org.eclipse.kura</groupId>
             <artifactId>org.eclipse.kura.rest.network.status.provider</artifactId>
         </dependency>
+
+        <!-- Allure reporting of the OSGi integration tests (see integration-test.bndrun). Compile or runtime
+             scope, the ones the indexer puts in target/index.xml. Not kura-test-annotations: the bundle has
+             its own copy of the annotations -->
+        <dependency>
+            <groupId>org.eclipse.kura</groupId>
+            <artifactId>kura-test-annotations-osgi</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.vintage</groupId>
+            <artifactId>junit-vintage-engine</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <!-- for org.junit.jupiter.api.DisplayName, which Allure reads -->
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
 
     <build>

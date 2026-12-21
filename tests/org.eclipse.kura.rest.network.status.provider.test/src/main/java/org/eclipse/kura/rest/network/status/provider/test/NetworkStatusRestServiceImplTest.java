@@ -66,6 +66,14 @@ import org.eclipse.kura.net.status.wifi.WifiFlag;
 import org.eclipse.kura.net.status.wifi.WifiInterfaceStatus;
 import org.eclipse.kura.net.status.wifi.WifiMode;
 import org.eclipse.kura.net.status.wifi.WifiSecurity;
+import org.eclipse.kura.test.annotations.TestData;
+import org.eclipse.kura.test.annotations.TestDescription;
+import org.eclipse.kura.test.annotations.TestExpectedResults;
+import org.eclipse.kura.test.annotations.TestIssue;
+import org.eclipse.kura.test.annotations.TestLevel;
+import org.eclipse.kura.test.annotations.TestLevel.Levels;
+import org.eclipse.kura.test.annotations.TestTechnique;
+import org.eclipse.kura.test.annotations.TestTechnique.Techniques;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
@@ -83,6 +91,13 @@ public class NetworkStatusRestServiceImplTest extends AbstractRequestHandlerTest
     private static final String EXCEPTION_MESSAGE_TEXT = "exception message";
 
     @Test
+    @TestIssue("KURA-987")
+    @TestTechnique(Techniques.FT)
+    @TestLevel(Levels.INTEGRATION)
+    @TestDescription("Reads a big-endian word that spans the first two bytes of the frame")
+    @TestData("byteorder.property BIG, UINT_16 channel on bits 0-15 of identifier 0x123, "
+            + "frame with payload 01 02 received, then read")
+    @TestExpectedResults("The channel reads 258 (0x0102) with SUCCESS")
     public void shouldRejectRequestWithMissingInterfeceIdField() {
         whenRequestIsPerformed(new MethodSpec("POST"), NETWORK_STATUS_BY_INTERFACE_ID_PATH, "{}");
 
