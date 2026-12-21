@@ -17,6 +17,8 @@ Test-Cases: ${classes;CONCRETE;PUBLIC;NAMED;*Test}
 
 # The class path of the framework, copied by the copy-runpath execution of tests/pom.xml. The system bundle
 # exports the packages of the jars that are bundles: all but the Allure ones.
+# Allure needs SLF4J on this class path, and then the bundles import it from the system bundle too: so SLF4J
+# logs through log4j-core here, configured by log4j.configurationFile like the log4j bundles were.
 # Allure loads the test class by name from this class path, which cannot see the bundles: the results have
 # no suite label and the annotations on the test class are ignored. Annotate the test methods.
 runpath.dir: ${project.build.directory}/runpath
@@ -32,7 +34,9 @@ runpath.dir: ${project.build.directory}/runpath
     ${runpath.dir}/opentest4j.jar;version=file,\
     ${runpath.dir}/apiguardian-api.jar;version=file,\
     ${runpath.dir}/slf4j-api.jar;version=file,\
-    ${runpath.dir}/slf4j-simple.jar;version=file
+    ${runpath.dir}/log4j-api.jar;version=file,\
+    ${runpath.dir}/log4j-core.jar;version=file,\
+    ${runpath.dir}/log4j-slf4j2-impl.jar;version=file
 
 -runproperties: \
     osgi.console=5002,\
@@ -64,9 +68,6 @@ runpath.dir: ${project.build.directory}/runpath
 # Require Kura Emulator
 -runrequires.emulator: \
     osgi.identity;filter:='(osgi.identity=moquette-broker)',\
-    osgi.identity;filter:='(osgi.identity=org.apache.logging.log4j.api)',\
-    osgi.identity;filter:='(osgi.identity=org.apache.logging.log4j.core)',\
-    osgi.identity;filter:='(osgi.identity=org.apache.logging.log4j.slf4j2.impl)',\
     osgi.identity;filter:='(osgi.identity=org.eclipse.equinox.cm)',\
     osgi.identity;filter:='(osgi.identity=org.eclipse.equinox.common)',\
     osgi.identity;filter:='(osgi.identity=org.eclipse.equinox.console)',\
@@ -242,8 +243,5 @@ runpath.dir: ${project.build.directory}/runpath
 	io.netty.transport-classes-epoll;version='[4.1.139,4.1.140)',\
 	io.netty.transport-classes-kqueue;version='[4.1.139,4.1.140)',\
 	io.netty.transport-native-unix-common;version='[4.1.139,4.1.140)',\
-	org.apache.logging.log4j.api;version='[2.25.5,2.25.6)',\
-	org.apache.logging.log4j.core;version='[2.25.5,2.25.6)',\
-	org.apache.logging.log4j.slf4j2.impl;version='[2.25.5,2.25.6)',\
 	org.eclipse.paho.client.mqttv3;version='[1.2.5,1.2.6)',\
 	junit-vintage-engine;version='[5.14.5,5.14.6)'

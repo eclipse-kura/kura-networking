@@ -54,12 +54,6 @@
             <artifactId>junit-jupiter-api</artifactId>
             <scope>provided</scope>
         </dependency>
-        <dependency>
-            <!-- an SLF4J 2 provider, for the logs of Allure -->
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-simple</artifactId>
-            <scope>provided</scope>
-        </dependency>
         <!-- The JUnit Platform engine that runs the JUnit 4 tests, a bundle of the run. JUnit Platform and
              JUnit 4 are already there: on the class path of the framework and as a ServiceMix bundle -->
         <dependency>
