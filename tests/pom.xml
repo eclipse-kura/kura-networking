@@ -41,11 +41,12 @@
         <kura.workdir>${project.build.directory}/test-env</kura.workdir>
         <mockito.version>5.23.0</mockito.version>
         <allure.version>3.2.0</allure.version>
-        <kura-test-annotations.version>1.0.0-SNAPSHOT</kura-test-annotations.version>
-        <!-- The OSGi integration tests reported to Allure: the annotations and Allure in one bundle, run by
-             biz.aQute.tester.junit-platform, which needs JUnit Platform 1.x -->
-        <kura-test-annotations-osgi.version>1.1.0-SNAPSHOT</kura-test-annotations-osgi.version>
+        <kura-test-annotations.version>1.0.0</kura-test-annotations.version>
+        <!-- The OSGi integration tests reported to Allure: JUnit Platform on the class path of the framework,
+             1.x since biz.aQute.tester.junit-platform imports org.junit.platform in [1.10,2) -->
         <junit5.version>5.14.5</junit5.version>
+        <!-- The SLF4J of the Kura target platform, for Allure on the class path of the framework -->
+        <slf4j.version>2.0.17</slf4j.version>
     </properties>
 
     <dependencyManagement>
@@ -66,8 +67,18 @@
             </dependency>
             <dependency>
                 <groupId>org.eclipse.kura</groupId>
-                <artifactId>kura-test-annotations-osgi</artifactId>
-                <version>${kura-test-annotations-osgi.version}</version>
+                <artifactId>kura-test-annotations</artifactId>
+                <version>${kura-test-annotations.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>${slf4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-simple</artifactId>
+                <version>${slf4j.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -113,7 +124,6 @@
         <dependency>
             <groupId>org.eclipse.kura</groupId>
             <artifactId>kura-test-annotations</artifactId>
-            <version>${kura-test-annotations.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -147,6 +157,29 @@
                                         <filtering>false</filtering>
                                     </resource>
                                 </resources>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+
+                <!-- The class path of the framework of the OSGi integration tests (-runpath in
+                     integration-test.bndrun): kura-test-annotations, Allure, JUnit Platform and SLF4J, which
+                     the integration test modules declare as provided dependencies. Not bundles of the run:
+                     Allure, loaded by JUnit Platform, must see the annotations and their listeners -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <executions>
+                        <execution>
+                            <id>copy-runpath</id>
+                            <goals>
+                                <goal>copy-dependencies</goal>
+                            </goals>
+                            <phase>process-test-resources</phase>
+                            <configuration>
+                                <outputDirectory>${project.build.directory}/runpath</outputDirectory>
+                                <stripVersion>true</stripVersion>
+                                <includeArtifactIds>kura-test-annotations,allure-java-commons,allure-model,allure-junit-platform,junit-platform-commons,junit-platform-engine,junit-platform-launcher,junit-jupiter-api,opentest4j,apiguardian-api,slf4j-api,slf4j-simple</includeArtifactIds>
                             </configuration>
                         </execution>
                     </executions>

@@ -29,6 +29,50 @@
             <groupId>org.eclipse.kura</groupId>
             <artifactId>org.eclipse.kura.rest.network.configuration.provider</artifactId>
         </dependency>
+
+        <!-- Allure reporting of the OSGi integration tests (see integration-test.bndrun) -->
+        <!-- The class path of the framework, copied to target/runpath by copy-runpath (tests/pom.xml).
+             Provided, so that the indexer leaves them out of target/index.xml -->
+        <dependency>
+            <groupId>org.eclipse.kura</groupId>
+            <artifactId>kura-test-annotations</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-junit-platform</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <!-- for org.junit.jupiter.api.DisplayName, which Allure reads -->
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <!-- an SLF4J 2 provider, for the logs of Allure -->
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <!-- The JUnit Platform engine that runs the JUnit 4 tests, a bundle of the run. JUnit Platform and
+             JUnit 4 are already there: on the class path of the framework and as a ServiceMix bundle -->
+        <dependency>
+            <groupId>org.junit.vintage</groupId>
+            <artifactId>junit-vintage-engine</artifactId>
+            <scope>runtime</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
     </dependencies>
 
     <build>
@@ -39,6 +83,9 @@
                 <executions>
                     <execution>
                         <id>prepare-test-resources</id>
+                    </execution>
+                    <execution>
+                        <id>copy-runpath</id>
                     </execution>
                 </executions>
             </plugin>

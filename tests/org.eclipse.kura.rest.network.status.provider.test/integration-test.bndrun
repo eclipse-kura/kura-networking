@@ -11,13 +11,28 @@ index: target/index.xml
 # Run all integration tests which are named xyzTest
 Test-Cases: ${classes;CONCRETE;PUBLIC;NAMED;*Test}
 
-# Allure loads the test classes by name: org.eclipse.kura.test.annotations.osgi finds them in the bundles
-# that require it (Eclipse-BuddyPolicy: dependent)
-Require-Bundle: org.eclipse.kura.test.annotations.osgi
-
-# Runs the JUnit 4 tests through the JUnit Vintage engine, and reports them to the Allure listener that
-# org.eclipse.kura.test.annotations.osgi registers as a service
+# Runs the JUnit 4 tests through the JUnit Vintage engine. JUnit Platform finds the Allure listener
+# (allure-junit-platform) on the class path of the framework, as with surefire
 -tester: biz.aQute.tester.junit-platform
+
+# The class path of the framework, copied by the copy-runpath execution of tests/pom.xml. The system bundle
+# exports the packages of the jars that are bundles: all but the Allure ones.
+# Allure loads the test class by name from this class path, which cannot see the bundles: the results have
+# no suite label and the annotations on the test class are ignored. Annotate the test methods.
+runpath.dir: ${project.build.directory}/runpath
+-runpath: \
+    ${runpath.dir}/kura-test-annotations.jar;version=file,\
+    ${runpath.dir}/allure-java-commons.jar;version=file,\
+    ${runpath.dir}/allure-model.jar;version=file,\
+    ${runpath.dir}/allure-junit-platform.jar;version=file,\
+    ${runpath.dir}/junit-platform-commons.jar;version=file,\
+    ${runpath.dir}/junit-platform-engine.jar;version=file,\
+    ${runpath.dir}/junit-platform-launcher.jar;version=file,\
+    ${runpath.dir}/junit-jupiter-api.jar;version=file,\
+    ${runpath.dir}/opentest4j.jar;version=file,\
+    ${runpath.dir}/apiguardian-api.jar;version=file,\
+    ${runpath.dir}/slf4j-api.jar;version=file,\
+    ${runpath.dir}/slf4j-simple.jar;version=file
 
 -runproperties: \
     osgi.console=5002,\
@@ -36,8 +51,15 @@ Require-Bundle: org.eclipse.kura.test.annotations.osgi
 	${argLine},\
 	-Dallure.results.directory=${project.build.directory}/allure-results
 
-# Used by Objenesis/Mockito and not actually optional
--runsystempackages: sun.reflect
+# sun.reflect: used by Objenesis/Mockito and not actually optional.
+# io.qameta.allure.*: the Allure jars on -runpath are not bundles, so their packages, for the tests that use
+# Allure's API
+-runsystempackages: \
+    sun.reflect,\
+    io.qameta.allure;version=${allure.version},\
+    io.qameta.allure.listener;version=${allure.version},\
+    io.qameta.allure.model;version=${allure.version},\
+    io.qameta.allure.util;version=${allure.version}
 
 # Require Kura Emulator
 -runrequires.emulator: \
@@ -79,11 +101,9 @@ Require-Bundle: org.eclipse.kura.test.annotations.osgi
 	osgi.identity;filter:='(osgi.identity=org.eclipse.kura.cloudconnection.kapua.mqtt.provider)',\
 	osgi.identity;filter:='(osgi.identity=org.eclipse.kura.db.h2db.provider)',\
 
-# Require the JUnit Platform tester and the Allure listener
+# Require the JUnit Vintage engine: the rest of JUnit Platform is on -runpath
 -runrequires.tester: \
-    osgi.identity;filter:='(osgi.identity=junit-platform-launcher)',\
-    osgi.identity;filter:='(osgi.identity=junit-vintage-engine)',\
-    osgi.identity;filter:='(osgi.identity=org.eclipse.kura.test.annotations.osgi)'
+    osgi.identity;filter:='(osgi.identity=junit-vintage-engine)'
 
 # Require testing and tested bundle
 -runrequires: \
@@ -139,7 +159,6 @@ Require-Bundle: org.eclipse.kura.test.annotations.osgi
 	org.osgi.util.promise;version='[1.3.0,1.3.1)',\
 	org.usb4java;version='[2.0.0,2.0.1)',\
 	quartz;version='[2.5.0,2.5.1)',\
-	slf4j.api;version='[2.0.17,2.0.18)',\
 	usb4java-javax;version='[2.0.0,2.0.1)',\
 	org.mockito.mockito-core;version='[5.23.0,5.23.1)',\
 	jakarta.activation-api;version='[2.1.2,2.1.3)',\
@@ -227,10 +246,4 @@ Require-Bundle: org.eclipse.kura.test.annotations.osgi
 	org.apache.logging.log4j.core;version='[2.25.5,2.25.6)',\
 	org.apache.logging.log4j.slf4j2.impl;version='[2.25.5,2.25.6)',\
 	org.eclipse.paho.client.mqttv3;version='[1.2.5,1.2.6)',\
-	junit-jupiter-api;version='[5.14.5,5.14.6)',\
-	junit-platform-commons;version='[1.14.5,1.14.6)',\
-	junit-platform-engine;version='[1.14.5,1.14.6)',\
-	junit-platform-launcher;version='[1.14.5,1.14.6)',\
-	junit-vintage-engine;version='[5.14.5,5.14.6)',\
-	org.eclipse.kura.test.annotations.osgi;version='[1.1.0,1.1.1)',\
-	org.opentest4j;version='[1.3.0,1.3.1)'
+	junit-vintage-engine;version='[5.14.5,5.14.6)'
