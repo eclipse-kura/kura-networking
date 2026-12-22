@@ -313,7 +313,10 @@ public class NetworkServiceImpl implements NetworkService, EventHandler {
             this.executor.shutdownNow();
             try {
                 if (!this.executor.awaitTermination(TOGGLE_MODEM_TASK_TERMINATION_TOUT, TimeUnit.SECONDS)) {
-                    logger.warn("The modem toggle executor did not terminate within {} {}", TOGGLE_MODEM_TASK_TERMINATION_TOUT, TimeUnit.SECONDS);
+                    logger.warn(
+                            "The modem toggle executor did not terminate within {} {}",
+                            TOGGLE_MODEM_TASK_TERMINATION_TOUT,
+                            TimeUnit.SECONDS);
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();

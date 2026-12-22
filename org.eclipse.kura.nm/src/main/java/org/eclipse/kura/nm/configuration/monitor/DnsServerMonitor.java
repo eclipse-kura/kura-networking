@@ -99,7 +99,10 @@ public class DnsServerMonitor {
             this.executor.shutdown();
             try {
                 if (!this.executor.awaitTermination(THREAD_TERMINATION_TOUT, TimeUnit.SECONDS)) {
-                    logger.warn("The DNS server monitor executor did not terminate within {} {}", THREAD_TERMINATION_TOUT, TimeUnit.SECONDS);
+                    logger.warn(
+                            "The DNS server monitor executor did not terminate within {} {}",
+                            THREAD_TERMINATION_TOUT,
+                            TimeUnit.SECONDS);
                 }
             } catch (InterruptedException e) {
                 logger.warn("Interrupted", e);
