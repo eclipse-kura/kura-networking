@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import org.eclipse.kura.KuraException;
 import org.eclipse.kura.KuraIOException;
 import org.eclipse.kura.executor.Command;
@@ -52,6 +53,7 @@ public class IptablesConfig extends IptablesConfigConstants {
     protected Set<String> additionalNatRules;
     protected Set<String> additionalMangleRules;
     protected CommandExecutorService executorService;
+    private final Set<String> rejectedRules = new LinkedHashSet<>();
 
     public IptablesConfig() {
         this.localRules = new LinkedHashSet<>();
@@ -285,7 +287,7 @@ public class IptablesConfig extends IptablesConfigConstants {
             writer.println(IptablesConfigConstants.ADD_FORWARD_KURA_CHAIN);
             writer.println(IptablesConfigConstants.ADD_FORWARD_KURA_PF_CHAIN);
             writer.println(IptablesConfigConstants.ADD_FORWARD_KURA_IPF_CHAIN);
-            saveFilterTable(writer);
+            saveAcceptedRules(writer, FILTER, this::saveFilterTable);
             writer.println(COMMIT);
             writer.println(STAR_NAT);
             writer.println(IptablesConfigConstants.INPUT_ACCEPT_POLICY);
@@ -306,7 +308,7 @@ public class IptablesConfig extends IptablesConfigConstants {
             writer.println(IptablesConfigConstants.ADD_POSTROUTING_KURA_IPF_CHAIN);
             writer.println(IptablesConfigConstants.ADD_INPUT_KURA_CHAIN);
             writer.println(IptablesConfigConstants.ADD_OUTPUT_KURA_CHAIN);
-            saveNatTable(writer);
+            saveAcceptedRules(writer, NAT, this::saveNatTable);
             writer.println(COMMIT);
             writer.println(STAR_MANGLE);
             writer.println(IptablesConfigConstants.INPUT_ACCEPT_POLICY);
@@ -324,7 +326,7 @@ public class IptablesConfig extends IptablesConfigConstants {
             writer.println(IptablesConfigConstants.ADD_INPUT_KURA_CHAIN);
             writer.println(IptablesConfigConstants.ADD_OUTPUT_KURA_CHAIN);
             writer.println(IptablesConfigConstants.ADD_FORWARD_KURA_CHAIN);
-            saveMangleTable(writer);
+            saveAcceptedRules(writer, MANGLE, this::saveMangleTable);
             writer.println(COMMIT);
         } catch (IOException e) {
             throw new KuraIOException(e, "save() :: failed to create rules file");
@@ -384,12 +386,16 @@ public class IptablesConfig extends IptablesConfigConstants {
      * Temporary configuration file is deleted upon completion.
      */
     public void restore(String filename) {
+        if (!restoreFile(filename)) {
+            logger.error("Failed to restore rules from {}", filename);
+        }
+    }
+
+    private boolean restoreFile(String filename) {
         try {
             if (this.executorService != null) {
                 CommandStatus status = execute(getIptablesRestoreCommand() + " -w -n " + filename);
-                if (!status.getExitStatus().isSuccessful()) {
-                    logger.error("Failed to restore rules from {}", filename);
-                }
+                return status.getExitStatus().isSuccessful();
             } else {
                 logger.error(COMMAND_EXECUTOR_SERVICE_MESSAGE);
                 throw new IllegalArgumentException(COMMAND_EXECUTOR_SERVICE_MESSAGE);
@@ -957,20 +963,68 @@ public class IptablesConfig extends IptablesConfigConstants {
      * flooding protection rules if needed.
      */
     public void applyRules() {
+        this.rejectedRules.clear();
         applyPolicies();
         createKuraChains();
         String configuration = generateStringConfiguration();
+        if (!applyConfiguration(configuration)) {
+            logger.warn("Failed to apply the firewall rules all together. Applying them one by one.");
+            // Some tables could have been already applied
+            clearAllKuraChains();
+            createKuraChains();
+            applyConfigurationOneByOne(configuration);
+        }
+    }
+
+    private boolean applyConfiguration(String configuration) {
         try (FileOutputStream fos = new FileOutputStream(getFirewallConfigTmpFileName());
                 PrintWriter writer = new PrintWriter(fos)) {
             writer.print(configuration);
             writer.flush();
 
-            File configFile = new File(getFirewallConfigTmpFileName());
-            if (configFile.exists()) {
-                restore(getFirewallConfigTmpFileName());
-            }
+            return restoreFile(getFirewallConfigTmpFileName());
         } catch (IOException e) {
             logger.error("applyRules() :: failed to write firewall configuration to temporary file", e);
+            return false;
+        }
+    }
+
+    /*
+     * iptables-restore discards a whole table, and the ones that follow it, if a single rule is rejected. This happens
+     * for example when the kernel doesn't provide a match used by the rule. So, apply the rules one by one to lose only
+     * the rejected ones. The rules are always passed with a file, because the commands are executed in a shell.
+     */
+    private void applyConfigurationOneByOne(String configuration) {
+        String table = FILTER;
+        for (String line : configuration.split(System.lineSeparator())) {
+            if (line.startsWith("*")) {
+                table = line.substring(1);
+            } else if (!line.isEmpty() && !COMMIT.equals(line)) {
+                String singleRule = String.join(System.lineSeparator(), "*" + table, line, COMMIT, "");
+                if (!applyConfiguration(singleRule)) {
+                    logger.error(
+                            "The firewall rule \"{}\" of the {} table is rejected and it is not applied", line, table);
+                    this.rejectedRules.add(getRejectedRuleKey(table, line));
+                }
+            }
+        }
+    }
+
+    private static String getRejectedRuleKey(String table, String rule) {
+        return table + " " + rule;
+    }
+
+    /*
+     * Writes the rules of a table without the rejected ones. The saved file is applied at boot with iptables-restore, so
+     * a rejected rule would prevent the others from being applied.
+     */
+    private void saveAcceptedRules(PrintWriter writer, String table, Consumer<PrintWriter> tableWriter) {
+        StringWriter tableRules = new StringWriter();
+        tableWriter.accept(new PrintWriter(tableRules, true));
+        for (String rule : tableRules.toString().split(System.lineSeparator())) {
+            if (!this.rejectedRules.contains(getRejectedRuleKey(table, rule))) {
+                writer.println(rule);
+            }
         }
     }
 
