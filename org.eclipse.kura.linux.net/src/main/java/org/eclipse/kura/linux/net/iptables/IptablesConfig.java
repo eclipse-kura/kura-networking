@@ -386,16 +386,15 @@ public class IptablesConfig extends IptablesConfigConstants {
      * Temporary configuration file is deleted upon completion.
      */
     public void restore(String filename) {
-        restoreFile(filename);
+        if (!restoreFile(filename)) {
+            logger.error("Failed to restore rules from {}", filename);
+        }
     }
 
     private boolean restoreFile(String filename) {
         try {
             if (this.executorService != null) {
                 CommandStatus status = execute(getIptablesRestoreCommand() + " -w -n " + filename);
-                if (!status.getExitStatus().isSuccessful()) {
-                    logger.error("Failed to restore rules from {}", filename);
-                }
                 return status.getExitStatus().isSuccessful();
             } else {
                 logger.error(COMMAND_EXECUTOR_SERVICE_MESSAGE);
@@ -993,7 +992,7 @@ public class IptablesConfig extends IptablesConfigConstants {
     /*
      * iptables-restore discards a whole table, and the ones that follow it, if a single rule is rejected. This happens
      * for example when the kernel doesn't provide a match used by the rule. So, apply the rules one by one to lose only
-     * the rejected ones.
+     * the rejected ones. The rules are always passed with a file, because the commands are executed in a shell.
      */
     private void applyConfigurationOneByOne(String configuration) {
         String table = FILTER;
@@ -1001,8 +1000,8 @@ public class IptablesConfig extends IptablesConfigConstants {
             if (line.startsWith("*")) {
                 table = line.substring(1);
             } else if (!line.isEmpty() && !COMMIT.equals(line)) {
-                CommandStatus status = execute(getIptablesCommand() + " -w -t " + table + " " + line);
-                if (!status.getExitStatus().isSuccessful()) {
+                String singleRule = String.join(System.lineSeparator(), "*" + table, line, COMMIT, "");
+                if (!applyConfiguration(singleRule)) {
                     logger.error(
                             "The firewall rule \"{}\" of the {} table is rejected and it is not applied", line, table);
                     this.rejectedRules.add(getRejectedRuleKey(table, line));

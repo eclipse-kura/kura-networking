@@ -46,6 +46,7 @@ public class IptablesUnsupportedRulesTest {
     private static final String FRAGMENT_RULE = "-A prerouting-kura -f -j DROP";
     private static final String CONNLIMIT_RULE = "-A input-kura -p tcp -m connlimit --connlimit-above 111 -j REJECT";
     private static final String TCP_RULE = "-A input-kura -p tcp --dport 443 -j ACCEPT";
+    private static final String SHELL_RULE = "-A input-kura -i eth0;touch${IFS}test -j ACCEPT";
     private static final String NAT_RULE = "-A postrouting-kura -o eth0 -j MASQUERADE";
 
     @Rule
@@ -53,6 +54,7 @@ public class IptablesUnsupportedRulesTest {
 
     private final List<String> unsupportedMatches = new ArrayList<>();
     private final List<String> executedCommands = new ArrayList<>();
+    private final List<String> commandLines = new ArrayList<>();
     private IptablesConfig iptablesConfig;
 
     @Test
@@ -96,10 +98,10 @@ public class IptablesUnsupportedRulesTest {
 
         whenRulesAreApplied();
 
-        thenCommandIsExecuted("iptables -w -t filter -A input-kura -i lo -j ACCEPT");
-        thenCommandIsExecuted("iptables -w -t filter -A input-kura -m state --state RELATED,ESTABLISHED -j ACCEPT");
-        thenCommandIsExecuted("iptables -w -t filter -A input-kura -j RETURN");
-        thenCommandIsExecuted("iptables -w -t mangle -A input-kura -j RETURN");
+        thenCommandIsExecuted("iptables-restore *filter -A input-kura -i lo -j ACCEPT");
+        thenCommandIsExecuted("iptables-restore *filter -A input-kura -m state --state RELATED,ESTABLISHED -j ACCEPT");
+        thenCommandIsExecuted("iptables-restore *filter -A input-kura -j RETURN");
+        thenCommandIsExecuted("iptables-restore *mangle -A input-kura -j RETURN");
     }
 
     @Test
@@ -113,7 +115,19 @@ public class IptablesUnsupportedRulesTest {
                 "iptables-restore -w -n " + this.iptablesConfig.getFirewallConfigTmpFileName(),
                 "iptables -F forward-kura -t filter",
                 "iptables -C forward-kura -j forward-kura-pf -t filter",
-                "iptables -w -t filter -A input-kura -i lo -j ACCEPT");
+                "iptables-restore *filter -A input-kura -i lo -j ACCEPT");
+    }
+
+    @Test
+    public void ruleTextIsNotPassedToTheShell() {
+        givenIptablesConfig();
+        givenAdditionalFilterRule(SHELL_RULE);
+        givenUnsupportedMatch("hashlimit");
+
+        whenRulesAreApplied();
+
+        thenRulesAreAppliedOneByOne("iptables", "filter", SHELL_RULE);
+        thenNoCommandLineContains("touch");
     }
 
     @Test
@@ -192,6 +206,10 @@ public class IptablesUnsupportedRulesTest {
         setRules();
     }
 
+    private void givenAdditionalFilterRule(String rule) {
+        this.iptablesConfig.setAdditionalFilterRules(new LinkedHashSet<>(Arrays.asList(rule)));
+    }
+
     private void givenUnsupportedMatch(String match) {
         this.unsupportedMatches.add(match);
     }
@@ -214,13 +232,17 @@ public class IptablesUnsupportedRulesTest {
     }
 
     private void thenRulesAreAppliedOneByOne(String command, String table, String... rules) {
-        String prefix = command + " -w -t " + table + " ";
+        String prefix = command + "-restore *" + table + " ";
         List<String> applied = this.executedCommands.stream()
                 .filter(executed -> executed.startsWith(prefix) && !isUnsupported(executed))
                 .map(executed -> executed.substring(prefix.length()))
                 .filter(this::isAdditionalRule)
                 .collect(Collectors.toList());
         assertEquals(Arrays.asList(rules), applied);
+    }
+
+    private void thenNoCommandLineContains(String text) {
+        assertFalse(this.commandLines.stream().anyMatch(commandLine -> commandLine.contains(text)));
     }
 
     private void thenCommandIsExecuted(String command) {
@@ -239,7 +261,7 @@ public class IptablesUnsupportedRulesTest {
     private void thenNoRuleIsAppliedOneByOne() {
         assertTrue(this.executedCommands.contains(
                 "iptables-restore -w -n " + this.iptablesConfig.getFirewallConfigTmpFileName()));
-        assertFalse(this.executedCommands.stream().anyMatch(executed -> executed.startsWith("iptables -w")));
+        assertFalse(this.executedCommands.stream().anyMatch(executed -> executed.startsWith("iptables-restore *")));
     }
 
     private void thenSavedRulesAre(String... rules) throws IOException {
@@ -259,7 +281,8 @@ public class IptablesUnsupportedRulesTest {
     }
 
     private boolean isAdditionalRule(String rule) {
-        return Arrays.asList(TCP_RULE, CONNLIMIT_RULE, NAT_RULE, INVALID_RULE, HASHLIMIT_RULE, FRAGMENT_RULE)
+        return Arrays.asList(
+                        TCP_RULE, SHELL_RULE, CONNLIMIT_RULE, NAT_RULE, INVALID_RULE, HASHLIMIT_RULE, FRAGMENT_RULE)
                 .contains(rule);
     }
 
@@ -268,20 +291,26 @@ public class IptablesUnsupportedRulesTest {
     }
 
     /*
-     * As the real commands, iptables-restore fails if the file contains an unsupported match, while iptables fails only
-     * for the unsupported rule.
+     * As the real command, iptables-restore fails if the file contains an unsupported match. A file with a single rule
+     * is recorded as "<command> *<table> <rule>".
      */
     private CommandExecutorService executorService() {
         CommandExecutorService executorService = mock(CommandExecutorService.class);
         when(executorService.execute(any(Command.class))).thenAnswer(invocation -> {
             Command command = invocation.getArgument(0);
             String commandLine = String.join(" ", command.getCommandLine());
-            this.executedCommands.add(commandLine);
+            this.commandLines.add(commandLine);
+            String executed = commandLine;
             String checked = commandLine;
             if (commandLine.contains("-restore ")) {
-                checked = new String(
-                        Files.readAllBytes(new File(this.iptablesConfig.getFirewallConfigTmpFileName()).toPath()));
+                List<String> lines =
+                        Files.readAllLines(new File(this.iptablesConfig.getFirewallConfigTmpFileName()).toPath());
+                checked = String.join(" ", lines);
+                if (lines.size() == 3 && "COMMIT".equals(lines.get(2))) {
+                    executed = command.getCommandLine()[0] + " " + lines.get(0) + " " + lines.get(1);
+                }
             }
+            this.executedCommands.add(executed);
             return new CommandStatus(command, new LinuxExitStatus(isUnsupported(checked) ? 2 : 0));
         });
         return executorService;
