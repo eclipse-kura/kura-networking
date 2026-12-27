@@ -185,25 +185,25 @@ public class FirewallTestUtils {
         testCommandList = new ArrayList<>();
         testCommandList.add(new Command("iptables -t nat -A postrouting-kura -o eth1 -j MASQUERADE".split(" ")));
         testCommandList.add(new Command(
-                "iptables -A input-kura -p tcp -s 0.0.0.0/0 -i eth0 -m mac --mac-source 00:11:22:33:44:55:66 --sport 10100:10200 --dport 5400 -j ACCEPT"
+                "iptables -A input-kura -p tcp -s 0.0.0.0/0 -i eth0 -m mac --mac-source 00:11:22:33:44:55 --sport 10100:10200 --dport 5400 -j ACCEPT"
                         .split(" ")));
         testCommandList.add(new Command(
-                "iptables -A input-kura -p tcp -s 0.0.0.0/0 -i eth0 -m mac --mac-source 00:11:22:33:44:55:66 --sport 10100 --dport 5400 -j ACCEPT"
+                "iptables -A input-kura -p tcp -s 0.0.0.0/0 -i eth0 -m mac --mac-source 00:11:22:33:44:55 --sport 10100 --dport 5400 -j ACCEPT"
                         .split(" ")));
         testCommandList.add(new Command(
                 "iptables -A forward-kura -i eth1 -o eth0 -m state --state RELATED,ESTABLISHED -j ACCEPT".split(" ")));
         testCommandList.add(new Command("iptables -A forward-kura -i eth0 -o eth1 -j ACCEPT".split(" ")));
         testCommandList.add(new Command(
-                "iptables -A forward-kura-ipf -s 172.16.0.100/32 -d 172.16.0.1/32 -i eth0 -o eth1 -p tcp -m tcp -m mac --mac-source 00:11:22:33:44:55:66 --sport 10100:10200 -j ACCEPT"
+                "iptables -A forward-kura-ipf -s 172.16.0.100/32 -d 172.16.0.1/32 -i eth0 -o eth1 -p tcp -m tcp -m mac --mac-source 00:11:22:33:44:55 --sport 10100:10200 -j ACCEPT"
                         .split(" ")));
         testCommandList.add(new Command(
-                "iptables -A forward-kura-ipf -s 172.16.0.100/32 -d 172.16.0.1/32 -i eth0 -o eth1 -p tcp -m tcp -m mac --mac-source 00:11:22:33:44:55:66 --sport 10100:10100 -j ACCEPT"
+                "iptables -A forward-kura-ipf -s 172.16.0.100/32 -d 172.16.0.1/32 -i eth0 -o eth1 -p tcp -m tcp -m mac --mac-source 00:11:22:33:44:55 --sport 10100:10100 -j ACCEPT"
                         .split(" ")));
         testCommandList.add(new Command(
-                "iptables -A forward-kura-pf -s 172.16.0.100/32 -d 172.16.0.1/32 -i eth0 -o eth1 -p tcp -m tcp -m mac --mac-source 00:11:22:33:44:55:66 --sport 10100:10200 -j ACCEPT"
+                "iptables -A forward-kura-pf -s 172.16.0.100/32 -d 172.16.0.1/32 -i eth0 -o eth1 -p tcp -m tcp -m mac --mac-source 00:11:22:33:44:55 --sport 10100:10200 -j ACCEPT"
                         .split(" ")));
         testCommandList.add(new Command(
-                "iptables -A forward-kura-pf -s 172.16.0.100/32 -d 172.16.0.1/32 -i eth0 -o eth1 -p tcp -m tcp -m mac --mac-source 00:11:22:33:44:55:66 --sport 10100:10100 -j ACCEPT"
+                "iptables -A forward-kura-pf -s 172.16.0.100/32 -d 172.16.0.1/32 -i eth0 -o eth1 -p tcp -m tcp -m mac --mac-source 00:11:22:33:44:55 --sport 10100:10100 -j ACCEPT"
                         .split(" ")));
         testCommandList.add(new Command(
                 "iptables -A forward-kura-pf -s 172.16.0.1/32 -i eth1 -o eth0 -p tcp -m state --state RELATED,ESTABLISHED -j ACCEPT"
@@ -212,10 +212,10 @@ public class FirewallTestUtils {
                 "iptables -A forward-kura-ipf -s 172.16.0.1/32 -i eth1 -o eth0 -p tcp -m state --state RELATED,ESTABLISHED -j ACCEPT"
                         .split(" ")));
         testCommandList.add(new Command(
-                "iptables -t nat -A prerouting-kura-pf -s 172.16.0.100/32 -i eth0 -p tcp -m mac --mac-source 00:11:22:33:44:55:66 -m tcp --sport 10100:10200 --dport 3040 -j DNAT --to-destination 172.16.0.1:4050"
+                "iptables -t nat -A prerouting-kura-pf -s 172.16.0.100/32 -i eth0 -p tcp -m mac --mac-source 00:11:22:33:44:55 -m tcp --sport 10100:10200 --dport 3040 -j DNAT --to-destination 172.16.0.1:4050"
                         .split(" ")));
         testCommandList.add(new Command(
-                "iptables -t nat -A prerouting-kura-pf -s 172.16.0.100/32 -i eth0 -p tcp -m mac --mac-source 00:11:22:33:44:55:66 -m tcp --sport 10100:10100 --dport 3040 -j DNAT --to-destination 172.16.0.1:4050"
+                "iptables -t nat -A prerouting-kura-pf -s 172.16.0.100/32 -i eth0 -p tcp -m mac --mac-source 00:11:22:33:44:55 -m tcp --sport 10100:10100 --dport 3040 -j DNAT --to-destination 172.16.0.1:4050"
                         .split(" ")));
         testCommandList.add(new Command(
                 "iptables -t nat -A postrouting-kura-pf -s 172.16.0.100/32 -d 172.16.0.1/32 -o eth1 -p tcp -j MASQUERADE"
@@ -230,10 +230,10 @@ public class FirewallTestUtils {
                 "iptables -t nat -A postrouting-kura-ipf -s 172.16.0.1/32 -d 172.16.0.2/32 -o eth1 -p tcp -j MASQUERADE"
                         .split(" ")));
         testCommandList.add(new Command(
-                "iptables -A input-kura -p tcp -s 0.0.0.0/0 -i eth0 -m mac --mac-source 00:11:22:33:44:55:66 --sport 10100:10200 --dport 5400 -j ACCEPT"
+                "iptables -A input-kura -p tcp -s 0.0.0.0/0 -i eth0 -m mac --mac-source 00:11:22:33:44:55 --sport 10100:10200 --dport 5400 -j ACCEPT"
                         .split(" ")));
         testCommandList.add(new Command(
-                "iptables -A input-kura -p tcp -s 0.0.0.0/0 -i eth0 -m mac --mac-source 00:11:22:33:44:55:66 --sport 10100 --dport 5400 -j ACCEPT"
+                "iptables -A input-kura -p tcp -s 0.0.0.0/0 -i eth0 -m mac --mac-source 00:11:22:33:44:55 --sport 10100 --dport 5400 -j ACCEPT"
                         .split(" ")));
         testCommandList.stream().forEach(c -> c.setExecuteInAShell(true));
         testCommandList.stream()
