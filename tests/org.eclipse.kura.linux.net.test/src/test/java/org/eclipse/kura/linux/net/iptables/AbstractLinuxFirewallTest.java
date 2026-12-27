@@ -167,7 +167,7 @@ public class AbstractLinuxFirewallTest {
                 new NetworkPair<>((IP4Address) IPAddress.parseHostAddress("0.0.0.0"), (short) 0),
                 "eth0",
                 null,
-                "00:11:22:33:44:55:66",
+                "00:11:22:33:44:55",
                 "10100:10200");
     }
 
