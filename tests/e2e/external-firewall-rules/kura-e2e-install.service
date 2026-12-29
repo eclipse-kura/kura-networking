@@ -1,0 +1,12 @@
+[Unit]
+Description=Install the Kura packages under test (first boot only)
+After=network-online.target dbus.service
+ConditionPathExists=!/opt/kura-e2e/installed
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/kura-e2e/kura-e2e-install.sh
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target
