@@ -81,10 +81,23 @@ test('shows external rules tabs', async ({ page }) => {
 
 test('banner counts external rules', async ({ page }) => {
     await openFirewall(page);
-    const banner = page.locator('.alert-warning').filter({ hasText: 'not managed by Kura' });
+    const banner = page.locator('.alert-info').filter({ hasText: 'not managed by Kura' });
     await expect(banner).toBeVisible();
     await expect(banner).toContainText('Docker:');
     await expect(banner).toContainText('Custom:');
+});
+
+test('external tab explains a source filter with no matching rules', async ({ page }) => {
+    await openFirewall(page);
+    await selectTab(page, 'External Rules IPv4');
+    await expect(activeRows(page).filter({ hasText: '9999' })).toHaveCount(1);
+    await activePane(page).locator('select').selectOption('Other');
+    const message = activePane(page).locator('.alert-warning');
+    await expect(message).toBeVisible();
+    await expect(message).toHaveText('No external rules from source Other.');
+    await activePane(page).locator('select').selectOption('All');
+    await expect(message).toBeHidden();
+    await expect(activeRows(page).filter({ hasText: '9999' })).toHaveCount(1);
 });
 
 test('docker port forward is greyed', async ({ page }) => {
