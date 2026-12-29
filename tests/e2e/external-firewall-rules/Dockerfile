@@ -6,12 +6,14 @@
 # because their install scripts need a running systemd.
 ARG BASE=debian:trixie
 FROM ${BASE}
+ARG JAVA_PKG=openjdk-21-jre-headless
+ARG DEBS=debs/kura6
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install -y --no-install-recommends systemd systemd-sysv dbus iptables curl ca-certificates \
-       openjdk-21-jre-headless \
+       ${JAVA_PKG} \
     && apt-get clean
-COPY debs/*.deb /opt/kura-e2e/debs/
+COPY ${DEBS}/*.deb /opt/kura-e2e/debs/
 COPY kura-e2e-install.sh /opt/kura-e2e/
 COPY kura-e2e-install.service /etc/systemd/system/
 # Pre-download the packages' dependencies so first boot does not depend on the network much.

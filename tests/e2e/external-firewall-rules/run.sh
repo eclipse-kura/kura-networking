@@ -28,7 +28,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-docker build -q -t "$IMAGE" . > /dev/null
+case "$VERSION" in
+    kura6) BUILD_ARGS=(--build-arg BASE=debian:trixie --build-arg JAVA_PKG=openjdk-21-jre-headless --build-arg DEBS=debs/kura6) ;;
+    kura57) BUILD_ARGS=(--build-arg BASE=debian:bookworm --build-arg JAVA_PKG=openjdk-17-jre-headless --build-arg DEBS=debs/kura57) ;;
+    *) echo "unknown version: $VERSION" >&2; exit 2 ;;
+esac
+docker build -q "${BUILD_ARGS[@]}" -t "$IMAGE" . > /dev/null
 docker rm -f "$NAME" > /dev/null 2>&1 || true
 docker run -d --name "$NAME" --privileged --cgroupns=host \
     -v /sys/fs/cgroup:/sys/fs/cgroup:rw -p 4443:443 "$IMAGE" > /dev/null

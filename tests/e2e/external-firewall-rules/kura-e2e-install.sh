@@ -10,7 +10,7 @@ apt-get install -y --no-install-recommends /opt/kura-e2e/debs/*.deb
 # hosts with ethernet and no wlan): apply the default snapshot templates it failed to apply.
 SNAPSHOT=/opt/eclipse/kura/user/snapshots/snapshot_0.xml
 INSTALL_DIR=/opt/eclipse/kura/kura-networking-install
-if ! grep -q "firewall.open.ports" "$SNAPSHOT"; then
+if compgen -G "/opt/kura-e2e/debs/kura-networking_*.deb" > /dev/null && ! grep -q "firewall.open.ports" "$SNAPSHOT"; then
     dpkg-deb --fsys-tarfile /opt/kura-e2e/debs/kura-networking_*.deb | tar -x -C / ./opt/eclipse/kura/kura-networking-install
     sed -i 's/TEMPLATES\["firewall_eth"\]/TEMPLATES["firewall"]/' "$INSTALL_DIR/customize_snapshot_network.py"
     (cd "$INSTALL_DIR" && PYTHONPATH=/opt/eclipse/kura/.data python3 customize_snapshot_network.py "$SNAPSHOT")
