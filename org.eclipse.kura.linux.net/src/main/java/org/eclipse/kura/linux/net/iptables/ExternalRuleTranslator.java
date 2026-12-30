@@ -61,17 +61,12 @@ public final class ExternalRuleTranslator {
             if (parsed == null || parsed.target == null) {
                 return Optional.empty();
             }
-            switch (parsed.target) {
-                case TARGET_ACCEPT:
-                    return translateOpenPort(rule.getTable(), parsed);
-                case TARGET_DNAT:
-                    return translatePortForward(rule.getTable(), parsed);
-                case TARGET_MASQUERADE:
-                case TARGET_SNAT:
-                    return translateNat(rule.getTable(), parsed);
-                default:
-                    return Optional.empty();
-            }
+            return switch (parsed.target) {
+                case TARGET_ACCEPT -> translateOpenPort(rule.getTable(), parsed);
+                case TARGET_DNAT -> translatePortForward(rule.getTable(), parsed);
+                case TARGET_MASQUERADE, TARGET_SNAT -> translateNat(rule.getTable(), parsed);
+                default -> Optional.empty();
+            };
         } catch (RuntimeException | UnknownHostException e) {
             logger.debug("Failed to translate external firewall rule: {}", rule.getRule(), e);
             return Optional.empty();
@@ -109,21 +104,46 @@ public final class ExternalRuleTranslator {
         String unpermittedInterface = parsed.inNegated ? parsed.inInterface : null;
 
         if (this.ipv6) {
-            FirewallOpenPortConfigIP6.FirewallOpenPortConfigIP6Builder builder = FirewallOpenPortConfigIP6.builder()
-                    .withProtocol(protocol)
-                    .withPermittedNetwork((NetworkPair<IP6Address>) permittedNetwork)
-                    .withPermittedInterfaceName(permittedInterface)
-                    .withUnpermittedInterfaceName(unpermittedInterface)
-                    .withPermittedMac(parsed.mac)
-                    .withSourcePortRange(parsed.sourcePortRange);
-            if (portRange != null) {
-                builder.withPortRange(portRange);
-            } else {
-                builder.withPort(port);
-            }
-            return Optional.of(builder.build());
+            return buildOpenPortIP6(
+                    protocol, permittedNetwork, permittedInterface, unpermittedInterface, parsed, portRange, port);
         }
+        return buildOpenPortIP4(
+                protocol, permittedNetwork, permittedInterface, unpermittedInterface, parsed, portRange, port);
+    }
 
+    private Optional<NetConfig> buildOpenPortIP6(
+            NetProtocol protocol,
+            NetworkPair<? extends IPAddress> permittedNetwork,
+            String permittedInterface,
+            String unpermittedInterface,
+            ParsedRule parsed,
+            String portRange,
+            int port)
+            throws UnknownHostException {
+        FirewallOpenPortConfigIP6.FirewallOpenPortConfigIP6Builder builder = FirewallOpenPortConfigIP6.builder()
+                .withProtocol(protocol)
+                .withPermittedNetwork((NetworkPair<IP6Address>) permittedNetwork)
+                .withPermittedInterfaceName(permittedInterface)
+                .withUnpermittedInterfaceName(unpermittedInterface)
+                .withPermittedMac(parsed.mac)
+                .withSourcePortRange(parsed.sourcePortRange);
+        if (portRange != null) {
+            builder.withPortRange(portRange);
+        } else {
+            builder.withPort(port);
+        }
+        return Optional.of(builder.build());
+    }
+
+    private Optional<NetConfig> buildOpenPortIP4(
+            NetProtocol protocol,
+            NetworkPair<? extends IPAddress> permittedNetwork,
+            String permittedInterface,
+            String unpermittedInterface,
+            ParsedRule parsed,
+            String portRange,
+            int port)
+            throws UnknownHostException {
         FirewallOpenPortConfigIP4.FirewallOpenPortConfigIP4Builder builder = FirewallOpenPortConfigIP4.builder()
                 .withProtocol(protocol)
                 .withPermittedNetwork((NetworkPair<IP4Address>) permittedNetwork)
@@ -227,84 +247,108 @@ public final class ExternalRuleTranslator {
         while (i < tokens.size()) {
             String token = tokens.get(i);
             if ("!".equals(token)) {
-                if (i + 2 >= tokens.size()) {
+                i = applyNegation(parsed, tokens, i);
+                if (i < 0) {
                     return null;
                 }
-                String option = tokens.get(i + 1);
-                String value = tokens.get(i + 2);
-                if ("-i".equals(option)) {
-                    parsed.inInterface = value;
-                    parsed.inNegated = true;
-                } else if ("-o".equals(option)) {
-                    parsed.outInterface = value;
-                    parsed.outNegated = true;
-                } else {
+            } else if ("--comment".equals(token)) {
+                i = skipComment(tokens, i);
+                if (i < 0) {
                     return null;
                 }
-                i += 3;
-                continue;
-            }
-            if ("--comment".equals(token)) {
+            } else {
                 if (i + 1 >= tokens.size()) {
                     return null;
                 }
-                i += 2;
-                continue;
-            }
-            if (i + 1 >= tokens.size()) {
-                return null;
-            }
-            String value = tokens.get(i + 1);
-            switch (token) {
-                case "-A":
-                    parsed.chain = value;
-                    break;
-                case "-p":
-                    parsed.protocol = value;
-                    break;
-                case "-m":
-                    if (!SUPPORTED_MODULES.contains(value)) {
-                        return null;
-                    }
-                    break;
-                case "--dport":
-                    parsed.dport = value;
-                    break;
-                case "--dports":
-                    parsed.dports = value;
-                    break;
-                case "--sport":
-                    parsed.sourcePortRange = value;
-                    break;
-                case "-s":
-                    parsed.source = value;
-                    break;
-                case "-d":
-                    parsed.destination = value;
-                    break;
-                case "-i":
-                    parsed.inInterface = value;
-                    break;
-                case "-o":
-                    parsed.outInterface = value;
-                    break;
-                case "--mac-source":
-                    parsed.mac = value;
-                    break;
-                case "-j":
-                    parsed.target = value;
-                    break;
-                case "--to-destination":
-                    parsed.toDestination = value;
-                    break;
-                case "--to-source":
-                    break;
-                default:
+                if (!applyOption(parsed, token, tokens.get(i + 1))) {
                     return null;
+                }
+                i += 2;
             }
-            i += 2;
         }
         return parsed;
+    }
+
+    private static int applyNegation(ParsedRule parsed, List<String> tokens, int i) {
+        if (i + 2 >= tokens.size()) {
+            return -1;
+        }
+        String option = tokens.get(i + 1);
+        String value = tokens.get(i + 2);
+        if ("-i".equals(option)) {
+            parsed.inInterface = value;
+            parsed.inNegated = true;
+            return i + 3;
+        }
+        if ("-o".equals(option)) {
+            parsed.outInterface = value;
+            parsed.outNegated = true;
+            return i + 3;
+        }
+        return -1;
+    }
+
+    private static int skipComment(List<String> tokens, int i) {
+        if (i + 1 >= tokens.size()) {
+            return -1;
+        }
+        return i + 2;
+    }
+
+    private static boolean applyOption(ParsedRule parsed, String option, String value) {
+        return switch (option) {
+            case "-A" -> {
+                parsed.chain = value;
+                yield true;
+            }
+            case "-p" -> {
+                parsed.protocol = value;
+                yield true;
+            }
+            case "-m" -> SUPPORTED_MODULES.contains(value);
+            case "--dport" -> {
+                parsed.dport = value;
+                yield true;
+            }
+            case "--dports" -> {
+                parsed.dports = value;
+                yield true;
+            }
+            case "--sport" -> {
+                parsed.sourcePortRange = value;
+                yield true;
+            }
+            case "-s" -> {
+                parsed.source = value;
+                yield true;
+            }
+            case "-d" -> {
+                parsed.destination = value;
+                yield true;
+            }
+            case "-i" -> {
+                parsed.inInterface = value;
+                yield true;
+            }
+            case "-o" -> {
+                parsed.outInterface = value;
+                yield true;
+            }
+            case "--mac-source" -> {
+                parsed.mac = value;
+                yield true;
+            }
+            case "-j" -> {
+                parsed.target = value;
+                yield true;
+            }
+            case "--to-destination" -> {
+                parsed.toDestination = value;
+                yield true;
+            }
+            case "--to-source" -> true;
+            default -> false;
+        };
     }
 
     private NetworkPair<? extends IPAddress> network(String source) throws UnknownHostException {

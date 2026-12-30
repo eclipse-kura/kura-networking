@@ -44,8 +44,8 @@ public final class ExternalRuleClassifier {
     }
 
     private ExternalFirewallRule classify(IptablesSaveRule rule, List<IptablesSaveRule> customCapture) {
-        String chain = rule.getChain();
-        String line = rule.getLine();
+        String chain = rule.chain();
+        String line = rule.line();
         String target = targetOf(line);
         boolean inCapture = inCapture(rule, customCapture);
 
@@ -74,7 +74,7 @@ public final class ExternalRuleClassifier {
 
     private boolean inCapture(IptablesSaveRule rule, List<IptablesSaveRule> customCapture) {
         for (IptablesSaveRule captured : customCapture) {
-            if (rule.getTable().equals(captured.getTable()) && rule.getLine().equals(captured.getLine())) {
+            if (rule.table().equals(captured.table()) && rule.line().equals(captured.line())) {
                 return true;
             }
         }
@@ -110,6 +110,6 @@ public final class ExternalRuleClassifier {
     private ExternalFirewallRule external(
             IptablesSaveRule rule, ExternalFirewallRuleOrigin origin, boolean insideKuraChain) {
         return new ExternalFirewallRule(
-                this.ipv6, origin, rule.getTable(), rule.getChain(), rule.getLine(), insideKuraChain, null);
+                this.ipv6, origin, rule.table(), rule.chain(), rule.line(), insideKuraChain, null);
     }
 }

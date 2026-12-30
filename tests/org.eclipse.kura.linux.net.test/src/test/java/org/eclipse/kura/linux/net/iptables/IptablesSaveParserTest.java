@@ -99,13 +99,13 @@ public class IptablesSaveParserTest {
 
     private void thenNoRuleStartsWith(String prefix) {
         for (IptablesSaveRule rule : this.rules) {
-            assertFalse(rule.getLine().startsWith(prefix));
+            assertFalse(rule.line().startsWith(prefix));
         }
     }
 
     private void thenAllRulesHaveTable(String table) {
         for (IptablesSaveRule rule : this.rules) {
-            assertEquals(table, rule.getTable());
+            assertEquals(table, rule.table());
         }
     }
 

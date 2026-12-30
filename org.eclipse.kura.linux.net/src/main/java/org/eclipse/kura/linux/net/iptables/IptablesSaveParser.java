@@ -28,19 +28,13 @@ public final class IptablesSaveParser {
         String currentTable = null;
         for (String rawLine : text.split("\\r?\\n")) {
             String line = rawLine.trim();
-            if (line.isEmpty() || line.startsWith("#") || line.startsWith(":") || "COMMIT".equals(line)) {
-                continue;
-            }
             if (line.startsWith(TABLE_PREFIX)) {
                 currentTable = line.substring(TABLE_PREFIX.length()).trim();
-                continue;
-            }
-            if (currentTable == null || !line.startsWith(RULE_PREFIX)) {
-                continue;
-            }
-            String chain = chainOf(line);
-            if (chain != null) {
-                rules.add(new IptablesSaveRule(currentTable, chain, line));
+            } else if (currentTable != null && line.startsWith(RULE_PREFIX)) {
+                String chain = chainOf(line);
+                if (chain != null) {
+                    rules.add(new IptablesSaveRule(currentTable, chain, line));
+                }
             }
         }
         return rules;

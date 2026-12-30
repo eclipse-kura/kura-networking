@@ -88,7 +88,9 @@ public class ExternalFirewallRulesReader {
         if (status == null
                 || status.getExitStatus() == null
                 || !status.getExitStatus().isSuccessful()) {
-            logger.warn("Failed to read live firewall rules using {}", String.join(" ", command.getCommandLine()));
+            if (logger.isWarnEnabled()) {
+                logger.warn("Failed to read live firewall rules using {}", String.join(" ", command.getCommandLine()));
+            }
             return null;
         }
         return output.toString(StandardCharsets.UTF_8);
