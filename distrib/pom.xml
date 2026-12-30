@@ -28,6 +28,7 @@
     <description>kura-networking distribution packaging</description>
 
     <properties>
+        <skipTests>false</skipTests>
         <addon.installation.dir>/opt/eclipse/kura/plugins</addon.installation.dir>
 
         <!--
@@ -93,6 +94,29 @@
 
     <build>
         <plugins>
+            <!-- Runs the shell tests of the installed scripts -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.8.0</version>
+                <executions>
+                    <execution>
+                        <id>firewall-init-tests</id>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <phase>test</phase>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <executable>bash</executable>
+                            <arguments>
+                                <argument>${project.basedir}/src/test/firewall-init/build_capture_test.sh</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
             <!-- Responsible for removing the "-SNAPSHOT" from the project.version -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
