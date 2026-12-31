@@ -72,6 +72,10 @@ public class FirewallTestUtils {
                 new Command(new String[] {"iptables-save", ">", iptablesConfig.getFirewallConfigTmpFileName()});
         commandSaveTmp.setExecuteInAShell(true);
         when(executorServiceMock.execute(commandSaveTmp)).thenReturn(successStatus);
+        Command commandCheckConnectionTracking =
+                new Command("iptables -t mangle -C OUTPUT -m conntrack --ctstate INVALID".split(" "));
+        commandCheckConnectionTracking.setExecuteInAShell(true);
+        when(executorServiceMock.execute(commandCheckConnectionTracking)).thenReturn(successStatus);
         commandFlushInputFilter = new Command(new String[] {"iptables", "-F", "input-kura", "-t", "filter"});
         commandFlushInputFilter.setExecuteInAShell(true);
         when(executorServiceMock.execute(commandFlushInputFilter)).thenReturn(successStatus);
